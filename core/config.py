@@ -1,0 +1,83 @@
+"""All configuration comes from environment variables (see .env.example)."""
+from __future__ import annotations
+
+import logging
+import os
+import secrets
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+log = logging.getLogger("hook.config")
+
+
+def _int(name: str, default: int) -> int:
+    try:
+        return int(os.getenv(name, str(default)))
+    except ValueError:
+        return default
+
+
+def _bool(name: str, default: bool) -> bool:
+    v = os.getenv(name)
+    return default if v is None else v.strip().lower() in ("1", "true", "yes", "on")
+
+
+class Settings:
+    def __init__(self) -> None:
+        self.ENV = os.getenv("HOOK_ENV", "development").strip().lower()
+        self.is_production = self.ENV == "production"
+
+        db = os.getenv("DATABASE_URL", "").strip() or f"sqlite:///{BASE_DIR / 'hook.db'}"
+        if db.startswith("postgres://"):
+            db = "postgresql+psycopg2://" + db[len("postgres://"):]
+        elif db.startswith("postgresql://"):
+            db = "postgresql+psycopg2://" + db[len("postgresql://"):]
+        self.DATABASE_URL = db
+        self.IS_SQLITE = db.startswith("sqlite")
+        self.REDIS_URL = os.getenv("REDIS_URL", "").strip()
+
+        key = os.getenv("HOOK_SECRET_KEY", "").strip()
+        if not key:
+            if self.is_production:
+                raise RuntimeError("HOOK_SECRET_KEY is required in production "
+                                   "(python -c \"import secrets; print(secrets.token_hex(32))\")")
+            key = secrets.token_hex(32)
+            log.warning("HOOK_SECRET_KEY not set: using an ephemeral key (tokens die on restart)")
+        elif self.is_production and len(key) < 32:
+            raise RuntimeError("HOOK_SECRET_KEY must be at least 32 characters")
+        self.SECRET_KEY = key
+
+        self.DOCS_ENABLED = _bool("HOOK_DOCS", not self.is_production)
+        self.REGISTRATION_OPEN = _bool("HOOK_REGISTRATION_OPEN", True)
+        self.MAX_BODY_BYTES = _int("HOOK_MAX_BODY_BYTES", 65536)
+
+        # How many reverse proxies sit in front of the app (Railway/Render/nginx = 1). 0 = trust only the socket peer.
+        self.TRUSTED_PROXY_HOPS = _int("HOOK_TRUSTED_PROXY_HOPS", 1 if self.is_production else 0)
+
+        # tarpit
+        self.TARPIT_MAX_MS = _int("HOOK_TARPIT_MAX_MS", 3000)
+        self.FLOOD_WINDOW_S = _int("HOOK_FLOOD_WINDOW_S", 10)
+        self.FLOOD_STEP = max(1, _int("HOOK_FLOOD_STEP", 8))
+        self.FLOOD_MAX_LEVEL = _int("HOOK_FLOOD_MAX_LEVEL", 12)
+        self.STATE_TTL_S = _int("HOOK_STATE_TTL_S", 86400)
+        self.MEMORY_STATE_MAX = _int("HOOK_MEMORY_STATE_MAX", 50000)
+
+        # control center
+        self.TOKEN_TTL = _int("HOOK_TOKEN_TTL", 12 * 3600)
+        self.LOGIN_LOCK_SECONDS = _int("HOOK_LOGIN_LOCK_SECONDS", 900)
+        self.LOGIN_MAX_FAILURES = _int("HOOK_LOGIN_MAX_FAILURES", 5)
+        self.REGISTER_MAX_PER_HOUR = _int("HOOK_REGISTER_MAX_PER_HOUR", 10)
+        self.MAX_PROJECTS_PER_USER = _int("HOOK_MAX_PROJECTS_PER_USER", 20)
+
+        # trap endpoint protection
+        self.TRAP_RATE_PER_MIN = _int("HOOK_TRAP_RATE_PER_MIN", 6000)     # per project
+        self.BADKEY_PER_MIN = _int("HOOK_BADKEY_PER_MIN", 30)             # invalid keys per client IP
+        self.KEY_CACHE_TTL = _int("HOOK_KEY_CACHE_TTL", 60)
+
+        # data retention
+        self.SESSION_RETENTION_DAYS = _int("HOOK_SESSION_RETENTION_DAYS", 30)
+        self.LOG_MAX_LINES = _int("HOOK_LOG_MAX_LINES", 60)
+        self.LOG_MAX_CHARS = _int("HOOK_LOG_MAX_CHARS", 12000)
+
+
+settings = Settings()
