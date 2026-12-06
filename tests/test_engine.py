@@ -112,3 +112,28 @@ class EngineTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ConsistencyTests(unittest.TestCase):
+    """A real server returns the same document on every fetch. Different values between fetches reveal the trap."""
+
+    def _fetch(self, path, stage, tarpit=0, query=""):
+        st = AttackState(1, "203.0.113.7", make_seed(1, "203.0.113.7"), stage=stage, tarpit=tarpit)
+        return deceive(st, path, query, "GET")[3]
+
+    def test_documents_are_identical_between_fetches(self):
+        for path in ("/.env", "/config.json", "/backup.sql", "/containers/json", "/api/v1/namespaces/production/secrets"):
+            a, b = self._fetch(path, 1), self._fetch(path, 57)
+            self.assertEqual(a, b, f"{path} differs between fetches")
+
+    def test_deeper_flood_only_appends(self):
+        base = self._fetch("/.env", 1, tarpit=0)
+        deep = self._fetch("/.env", 9, tarpit=4)
+        self.assertTrue(deep.startswith(base.rstrip("\n")), "tarpit must extend the file, not rewrite it")
+        self.assertEqual(self._fetch("/.env", 20, tarpit=4), deep)
+
+    def test_pages_are_stable_and_unknown_paths_keep_their_type(self):
+        self.assertEqual(self._fetch("/api/v2/internal/users", 1, query="page=3"), self._fetch("/api/v2/internal/users", 8, query="page=3"))
+        st1 = AttackState(1, "203.0.113.8", make_seed(1, "203.0.113.8"), stage=1, atype="scanner")
+        st2 = AttackState(1, "203.0.113.8", make_seed(1, "203.0.113.8"), stage=30, atype="scanner")
+        self.assertEqual(deceive(st1, "/some/unknown", "", "GET")[0], deceive(st2, "/some/unknown", "", "GET")[0])

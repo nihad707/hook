@@ -42,7 +42,8 @@ class Ctx:
     path: str
     query: str
     method: str
-    rng: random.Random
+    rng: random.Random      # varies with the loop stage (dynamic details: progress, error texts)
+    srng: random.Random = None  # stable per attacker+path: documents must look identical on every fetch
 
     @property
     def p(self) -> Persona:
@@ -70,7 +71,7 @@ def _b64(s: str) -> str:
 
 # ------------------------------------------------------------------ config / secrets leaks
 def v_env_file(c: Ctx):
-    p, r = c.p, c.rng
+    p, r = c.p, c.srng
     lines = [f"APP_NAME={p.slug}-api", f"APP_ENV={p.env}", "APP_DEBUG=false", f"APP_URL=https://{p.domain}",
              f"APP_KEY=base64:{_b64(_rs(r, 32))}", "", "DB_CONNECTION=pgsql", f"DB_HOST={p.db_host}", f"DB_PORT={p.db_port}",
              f"DB_DATABASE={p.db_name}", f"DB_USERNAME={p.db_user}", f"DB_PASSWORD={p.db_pass}", "",
@@ -84,7 +85,7 @@ def v_env_file(c: Ctx):
 
 
 def v_config_json(c: Ctx):
-    p, r = c.p, c.rng
+    p, r = c.p, c.srng
     return 200, JSON, {
         "environment": p.env, "version": p.app_version,
         "database": {"host": p.db_host, "port": p.db_port, "name": p.db_name, "user": p.db_user, "password": p.db_pass},
@@ -105,7 +106,7 @@ def v_git_config(c: Ctx):
 
 
 def v_sql_dump(c: Ctx):
-    p, r = c.p, c.rng
+    p, r = c.p, c.srng
     rows = min(400, 15 + c.st.tarpit * 25)
     out = ["-- PostgreSQL database dump", f"-- Dumped from database version 14.{r.randint(2, 11)}", f"-- Database: {p.db_name}", "",
            "SET statement_timeout = 0;", "SET client_encoding = 'UTF8';", "",
@@ -139,7 +140,7 @@ def v_actuator_env(c: Ctx):
 
 # ------------------------------------------------------------------ infrastructure APIs
 def v_docker_api(c: Ctx):
-    p, r = c.p, c.rng
+    p, r = c.p, c.srng
     if "_ping" in c.path:
         return 200, TEXT, "OK"
     if "images" in c.path:
@@ -158,7 +159,7 @@ def v_docker_api(c: Ctx):
 
 
 def v_k8s_api(c: Ctx):
-    p, r = c.p, c.rng
+    p, r = c.p, c.srng
     if "secrets" in c.path:
         return 200, JSON, {"kind": "SecretList", "apiVersion": "v1", "items": [
             {"metadata": {"name": "db-credentials", "namespace": "production"}, "data": {"username": _b64(p.db_user), "password": _b64(p.db_pass)}},
@@ -222,7 +223,7 @@ def v_paged_items(c: Ctx):
     except ValueError:
         page = 1
     per = min(200, 20 + c.st.tarpit * 10)
-    p, r = c.p, c.rng
+    p, r = c.p, random.Random(f"{c.st.seed}|page|{page}")
     items = [{"id": (page - 1) * per + i, "email": f"{r.choice(['alex', 'maria', 'john', 'olga', 'sara'])}{r.randint(1, 99999)}@{p.domain}",
               "role": r.choice(["user", "user", "user", "admin"])} for i in range(per)]
     return 200, JSON, {"page": page, "per_page": per, "total": 9_999_999, "has_more": True, "data": items, "next": f"{LINK_USERS}?page={page + 1}"}

@@ -22,13 +22,16 @@ def deceive(st, path: str, query: str, method: str):
     """Returns (vector_name, http_status, content_type, body)."""
     p = (path or "/").lower().split("?")[0] or "/"
     method = (method or "GET").upper()
-    rng = random.Random(f"{st.seed}|{p}|{st.stage}|{method}")
+    rng = random.Random(f"{st.seed}|{p}|{st.stage}|{method}")      # changes with every step of the loop
+    srng = random.Random(f"{st.seed}|{p}|{method}")                # same document on every fetch
     name = route(p)
-    if name is None:
-        name = pick_fallback(st.atype, rng)
-    if st.tarpit >= 4 and name not in _NO_DEEPEN and rng.random() < min(0.15 * st.tarpit, 0.8):
-        name = rng.choice(["paged_items", "job_poll"])      # flood -> deeper loops
-    code, ctype, body = VECTORS[name](Ctx(st=st, path=p, query=query or "", method=method, rng=rng))
+    unknown = name is None
+    if unknown:
+        name = pick_fallback(st.atype, srng)
+    # flood -> deeper loops, but only on paths that are not a known document: /.env must stay /.env under any load
+    if unknown and st.tarpit >= 4 and name not in _NO_DEEPEN and rng.random() < min(0.15 * st.tarpit, 0.8):
+        name = rng.choice(["paged_items", "job_poll"])
+    code, ctype, body = VECTORS[name](Ctx(st=st, path=p, query=query or "", method=method, rng=rng, srng=srng))
     if code in FORBIDDEN_STATUSES:
         code = 200
     return name, code, ctype, body
