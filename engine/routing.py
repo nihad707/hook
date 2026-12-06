@@ -35,6 +35,19 @@ def _r(pattern: str):
 # first match wins; matched against the lower-cased path without query string
 ROUTES = [
     (_r(r"^/\.env"), "env_file"),
+    (_r(r"^/\.git/logs/"), "git_log"),
+    (_r(r"^/\.aws/credentials"), "aws_credentials"),
+    (_r(r"^/\.ssh/|id_rsa$|id_ed25519$"), "ssh_key"),
+    (_r(r"^/\.ht(passwd|access)$"), "htpasswd"),
+    (_r(r"wp-config\.php|^/(config|configuration)\.php"), "wp_config"),
+    (_r(r"docker-compose\.ya?ml$"), "docker_compose"),
+    (_r(r"^/api/v2/internal/(swagger|openapi)|^/(swagger|openapi)\.ya?ml$"), "swagger"),
+    (_r(r"^/(storage/logs|logs?)/.*\.log$|^/(error|debug|laravel)\.log$"), "app_log"),
+    (_r(r"^/s3(/|$)"), "s3_listing"),
+    (_r(r"^/actuator/(health|mappings)"), "actuator_health"),
+    (_r(r"^/api/v2/internal/db|^/adminer"), "db_browser"),
+    (_r(r"^/api/v2/internal/admin/users"), "admin_users"),
+    (_r(r"^/api/v2/internal/tokens"), "tokens"),
     (_r(r"^/\.(git|svn)(/|$)"), "git_config"),
     (_r(r"\.sql(\.gz)?$|/db_dump"), "sql_dump"),
     (_r(r"^/(config|settings|appsettings)\.json$|^/\.aws/|^/\.npmrc$|^/\.docker/"), "config_json"),
@@ -58,6 +71,7 @@ FALLBACK = {
     "scanner": [("actuator_env", 3), ("server_status", 2), ("git_config", 2), ("docker_api", 2), ("backup_listing", 1)],
     "bruteforce": [("login", 5)],
     "scraper": [("paged_items", 5), ("sitemap_xml", 1), ("job_poll", 1)],
+    "cred_reuse": [("db_browser", 3), ("admin_users", 3), ("tokens", 2), ("app_log", 1)],
     "probe": [("robots_txt", 2), ("backup_listing", 2), ("login", 1), ("debug_info", 1)],
 }
 

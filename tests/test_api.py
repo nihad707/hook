@@ -164,6 +164,25 @@ class TrapTests(unittest.TestCase):
         found = client.get(f"/v1/projects/{self.pid}/sandbox-sessions?q=198.51", headers=self.h).json()
         self.assertTrue(found and all("198.51" in s["ip"] for s in found))
 
+    def test_leaked_credential_reuse_is_flagged(self):
+        import hashlib
+        from engine.events import flush_events
+        ip = "198.51.100.88"
+        env = trap(self.key, "/.env", "python-httpx/0.27", ip=ip).text
+        tok = [l for l in env.splitlines() if l.startswith("INTERNAL_API_TOKEN=")][0].split("=", 1)[1]
+        h = {"Authorization": "Bearer " + self.key, "X-Hook-Sdk": "2"}
+        body = {"attacker_ip": ip, "user_agent": "python-httpx/0.27", "request_path": "/api/v2/internal/db", "payload_data": "table=users",
+                "method": "GET", "cred_hashes": [hashlib.sha256(("Bearer " + tok).encode()).hexdigest()]}
+        r = client.post("/v1/hook/trap", headers=h, json=body)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.headers["x-hook-vector"], "db_browser")
+        self.assertIn("password_hash", r.text)
+        trap(self.key, "/.env", "nuclei/3", ip=ip)                       # a later request must not erase the verdict
+        flush_events(drain=True)
+        mine = [x for x in client.get(f"/v1/projects/{self.pid}/sandbox-sessions", headers=self.h).json() if x["ip"] == ip][0]
+        self.assertEqual(mine["type"], "cred_reuse")
+        self.assertIn("USED LEAKED CREDENTIAL", mine["log"])
+
     def test_proxy_header_cannot_spoof_the_login_throttle_address(self):
         from core.utils import client_ip
 

@@ -29,9 +29,26 @@ LINK_STATUS = "/server-status"
 LINK_USERS = "/api/v2/internal/users"
 LINK_JOBS = "/api/v2/internal/jobs/"
 LINK_LOGIN = "/wp-login.php"
+LINK_WPCONFIG = "/wp-config.php"
+LINK_AWS = "/.aws/credentials"
+LINK_SSH = "/.ssh/id_rsa"
+LINK_COMPOSE = "/docker-compose.yml"
+LINK_SWAGGER = "/api/v2/internal/swagger.json"   # not /swagger.json: customer apps legitimately serve that
+LINK_LOG = "/storage/logs/laravel.log"
+LINK_S3 = "/s3/"
+LINK_HTPASSWD = "/.htpasswd"
+LINK_GITLOG = "/.git/logs/HEAD"
+LINK_DB = "/api/v2/internal/db"
+LINK_ADMIN_USERS = "/api/v2/internal/admin/users"
+LINK_TOKENS = "/api/v2/internal/tokens"
+LINK_ADMINER = "/adminer.php"
+LINK_HEALTH = "/actuator/health"
+LINK_MAPPINGS = "/actuator/mappings"
 
 HINTS = (LINK_ENV, LINK_GIT, LINK_SQL, LINK_ADMIN_SQL, LINK_DEBUG, LINK_EXEC, LINK_ACTUATOR, LINK_DOCKER, LINK_IMAGES,
-         LINK_K8S, LINK_STATUS, LINK_USERS, LINK_JOBS, LINK_LOGIN)
+         LINK_K8S, LINK_STATUS, LINK_USERS, LINK_JOBS, LINK_LOGIN, LINK_WPCONFIG, LINK_AWS, LINK_SSH, LINK_COMPOSE, LINK_SWAGGER,
+         LINK_LOG, LINK_S3, LINK_HTPASSWD, LINK_GITLOG, LINK_DB, LINK_ADMIN_USERS, LINK_TOKENS, LINK_ADMINER, LINK_HEALTH,
+         LINK_MAPPINGS)
 
 JSON, TEXT, HTML, XML = "application/json", "text/plain; charset=utf-8", "text/html; charset=utf-8", "application/xml"
 
@@ -77,7 +94,7 @@ def v_env_file(c: Ctx):
              f"DB_DATABASE={p.db_name}", f"DB_USERNAME={p.db_user}", f"DB_PASSWORD={p.db_pass}", "",
              f"REDIS_HOST={p.redis_host}", "REDIS_PORT=6379", f"REDIS_PASSWORD={_rs(r, 20)}", "",
              f"AWS_ACCESS_KEY_ID={p.aws_key}", f"AWS_SECRET_ACCESS_KEY={p.aws_secret}", "AWS_DEFAULT_REGION=eu-central-1",
-             f"S3_BUCKET={p.slug}-backups", "", f"JWT_SECRET={p.jwt_secret}", f"GITHUB_TOKEN={p.token}",
+             f"S3_BUCKET={p.slug}-backups", "", f"JWT_SECRET={p.jwt_secret}", f"INTERNAL_API_TOKEN={p.api_token}", f"GITHUB_TOKEN={p.token}",
              f"K8S_API_SERVER=https://{p.k8s_host}:6443", f"SENTRY_DSN=https://{_rs(r, 32, string.hexdigits.lower())}@o{r.randint(1000, 9999)}.ingest.sentry.io/{r.randint(100000, 999999)}"]
     for i in range(c.st.tarpit * 3):
         lines.append(f"FEATURE_FLAG_{_rs(r, 6, string.ascii_uppercase)}={r.choice(['true', 'false'])}")
@@ -105,6 +122,23 @@ def v_git_config(c: Ctx):
                        "\tfetch = +refs/heads/*:refs/remotes/origin/*\n[branch \"main\"]\n\tremote = origin\n\tmerge = refs/heads/main\n")
 
 
+_FIRST = ["alex", "maria", "john", "olga", "peter", "nina", "david", "sara", "mike", "anna", "omar", "lena"]
+
+
+def user_row(c: Ctx, i: int) -> dict:
+    """The same user i looks identical in the SQL dump, the DB browser, the admin API and the logs."""
+    p = c.p
+    rng = random.Random(f"{c.st.seed}|user|{i}")
+    if i == 0:
+        email, role = f"{p.admin_user}@{p.domain}", "admin"
+    elif i < len(p.users):
+        email, role = p.users[i], rng.choice(["user", "user", "manager"])
+    else:
+        email, role = f"{rng.choice(_FIRST)}{rng.randint(1, 9999)}@{p.domain}", "user"
+    return {"id": i + 1, "email": email, "password_hash": _bcrypt(rng), "role": role, "api_token": "tok_" + _rs(rng, 24),
+            "created_at": f"2025-{rng.randint(1, 12):02d}-{rng.randint(1, 28):02d}T{rng.randint(0, 23):02d}:{rng.randint(0, 59):02d}:00Z"}
+
+
 def v_sql_dump(c: Ctx):
     p, r = c.p, c.srng
     rows = min(400, 15 + c.st.tarpit * 25)
@@ -112,9 +146,9 @@ def v_sql_dump(c: Ctx):
            "SET statement_timeout = 0;", "SET client_encoding = 'UTF8';", "",
            "CREATE TABLE public.users (\n    id integer NOT NULL,\n    email character varying(255),\n    password_hash character varying(255),\n    role character varying(32)\n);",
            "", "COPY public.users (id, email, password_hash, role) FROM stdin;"]
-    for i in range(1, rows + 1):
-        email = f"{r.choice(['alex', 'maria', 'john', 'olga', 'sara', 'omar'])}{r.randint(1, 9999)}@{p.domain}"
-        out.append(f"{i}\t{email}\t{_bcrypt(r)}\t{'admin' if i == 1 else 'user'}")
+    for i in range(rows):
+        u = user_row(c, i)
+        out.append(f"{u['id']}\t{u['email']}\t{u['password_hash']}\t{u['role']}")
     out += ["\\.", "", f"-- tables: {', '.join(p.tables)}", f"-- see also: {LINK_ADMIN_SQL}", ""]
     return 200, "application/sql", "\n".join(out)
 
@@ -124,7 +158,7 @@ def v_debug_info(c: Ctx):
     return 200, JSON, {"debug": True, "service": f"{p.slug}-api", "version": p.app_version, "host": p.hostname,
                        "env": {"DATABASE_URL": f"postgres://{p.db_user}:{p.db_pass}@{p.db_host}:{p.db_port}/{p.db_name}",
                                "REDIS_URL": f"redis://{p.redis_host}:6379/0", "SECRET_KEY": p.jwt_secret},
-                       "internal_nodes": list(p.internal_ips), "hint": [LINK_DOCKER, LINK_GIT, LINK_EXEC]}
+                       "internal_nodes": list(p.internal_ips), "hint": [LINK_DOCKER, LINK_GIT, LINK_EXEC, LINK_SWAGGER, LINK_DB]}
 
 
 def v_actuator_env(c: Ctx):
@@ -195,17 +229,17 @@ def v_server_status(c: Ctx):
 
 
 def v_robots_txt(c: Ctx):
-    return 200, TEXT, f"User-agent: *\nDisallow: {LINK_ADMIN_SQL}\nDisallow: {LINK_SQL}\nDisallow: /.git/\nDisallow: /api/v2/internal/\nDisallow: {LINK_ENV}\n"
+    return 200, TEXT, f"User-agent: *\nDisallow: {LINK_ADMIN_SQL}\nDisallow: {LINK_SQL}\nDisallow: /.git/\nDisallow: /api/v2/internal/\nDisallow: {LINK_ENV}\nDisallow: {LINK_S3}\nDisallow: /storage/\n"
 
 
 def v_sitemap_xml(c: Ctx):
     p = c.p
-    urls = "".join(f"<url><loc>https://{p.domain}{u}</loc></url>" for u in (LINK_USERS + "?page=1", LINK_ADMIN_SQL, LINK_DEBUG, LINK_ACTUATOR))
+    urls = "".join(f"<url><loc>https://{p.domain}{u}</loc></url>" for u in (LINK_USERS + "?page=1", LINK_ADMIN_SQL, LINK_DEBUG, LINK_ACTUATOR, LINK_SWAGGER))
     return 200, XML, f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>'
 
 
 def v_backup_listing(c: Ctx):
-    items = "".join(f'<li><a href="{u}">{u.lstrip("/")}</a></li>' for u in (LINK_SQL, LINK_ADMIN_SQL, LINK_ENV, LINK_GIT))
+    items = "".join(f'<li><a href="{u}">{u.lstrip("/")}</a></li>' for u in (LINK_SQL, LINK_ADMIN_SQL, LINK_ENV, LINK_GIT, LINK_COMPOSE, LINK_AWS, LINK_S3))
     return 200, HTML, f"<html><head><title>Index of /backup</title></head><body><h1>Index of /backup</h1><ul>{items}</ul></body></html>"
 
 
@@ -246,9 +280,150 @@ def v_login(c: Ctx):
     return 401, JSON, {"success": False, "error": r.choice(["Invalid credentials", "Authentication failed", "Invalid username or password"])}
 
 
+# ------------------------------------------------------------------ the rest of the fake world (same persona, same users)
+def _ts(r, i=0):
+    return f"2026-{r.randint(1, 11):02d}-{r.randint(1, 28):02d} {r.randint(0, 23):02d}:{r.randint(0, 59):02d}:{r.randint(0, 59):02d}"
+
+
+def v_wp_config(c: Ctx):
+    p, r = c.p, c.srng
+    salts = "\n".join(f"define('{k}', '{_rs(r, 64)}');" for k in
+                      ("AUTH_KEY", "SECURE_AUTH_KEY", "LOGGED_IN_KEY", "NONCE_KEY", "AUTH_SALT", "SECURE_AUTH_SALT"))
+    return 200, TEXT, (f"<?php\ndefine('DB_NAME', '{p.db_name}');\ndefine('DB_USER', '{p.db_user}');\ndefine('DB_PASSWORD', '{p.db_pass}');\n"
+                       f"define('DB_HOST', '{p.db_host}:{p.db_port}');\ndefine('DB_CHARSET', 'utf8mb4');\n{salts}\n"
+                       f"$table_prefix = 'wp_';\ndefine('WP_DEBUG', false);\n// backup: {LINK_SQL}\n")
+
+
+def v_aws_credentials(c: Ctx):
+    p, r = c.p, c.srng
+    if "id_rsa" in c.path or ".ssh" in c.path:
+        return v_ssh_key(c)
+    return 200, TEXT, (f"[default]\naws_access_key_id = {p.aws_key}\naws_secret_access_key = {p.aws_secret}\nregion = eu-central-1\n\n"
+                       f"[backup]\naws_access_key_id = AKIA{_rs(r, 16, string.ascii_uppercase + string.digits)}\n"
+                       f"aws_secret_access_key = {_rs(r, 40)}\n")
+
+
+def v_ssh_key(c: Ctx):
+    r = c.srng
+    body = "\n".join(_b64(_rs(r, 48)) for _ in range(25))
+    return 200, TEXT, f"-----BEGIN OPENSSH PRIVATE KEY-----\n{body}\n-----END OPENSSH PRIVATE KEY-----\n"
+
+
+def v_docker_compose(c: Ctx):
+    p = c.p
+    return 200, "text/yaml", (f"version: '3.8'\nservices:\n  web:\n    image: {p.slug}/web:{p.app_version}\n    ports: ['8080:8080']\n"
+                              f"    environment:\n      DATABASE_URL: postgres://{p.db_user}:{p.db_pass}@db:{p.db_port}/{p.db_name}\n"
+                              f"      JWT_SECRET: {p.jwt_secret}\n      INTERNAL_API_TOKEN: {p.api_token}\n    depends_on: [db, redis]\n"
+                              f"  db:\n    image: postgres:14\n    environment:\n      POSTGRES_PASSWORD: {p.db_pass}\n"
+                              f"  redis:\n    image: redis:7\n    command: redis-server --requirepass {p.db_pass}\n")
+
+
+def v_swagger(c: Ctx):
+    p = c.p
+    sec = {"internalToken": {"type": "apiKey", "in": "header", "name": "Authorization"}}
+    paths = {u: {"get": {"summary": s_, "security": [{"internalToken": []}]}} for u, s_ in
+             ((LINK_USERS, "List users"), (LINK_ADMIN_USERS, "Admin user list (passwords included)"), (LINK_DB, "Run read-only SQL"),
+              (LINK_TOKENS, "List API tokens"), (LINK_EXEC, "Execute maintenance command"))}
+    return 200, JSON, {"openapi": "3.0.1", "info": {"title": f"{p.company} internal API", "version": p.app_version},
+                       "servers": [{"url": f"https://{p.domain}"}], "paths": paths, "components": {"securitySchemes": sec}}
+
+
+def v_app_log(c: Ctx):
+    p, r = c.p, c.srng
+    lines = []
+    for i in range(40 + min(c.st.tarpit * 20, 300)):
+        u = user_row(c, i % len(p.users))
+        k = r.choice(["login", "token", "db", "err"])
+        if k == "login":
+            lines.append(f"[{_ts(r)}] production.INFO: login ok email={u['email']} ip={r.choice(p.internal_ips)}")
+        elif k == "token":
+            lines.append(f"[{_ts(r)}] production.DEBUG: issued token {u['api_token']} for user_id={u['id']}")
+        elif k == "db":
+            lines.append(f"[{_ts(r)}] production.ERROR: SQLSTATE connection to {p.db_host}:{p.db_port} user={p.db_user} password={p.db_pass} timed out")
+        else:
+            lines.append(f"[{_ts(r)}] production.ERROR: Unauthenticated request with Authorization: Bearer {p.api_token} from {r.choice(p.internal_ips)}")
+    return 200, TEXT, "\n".join(sorted(lines)) + "\n"
+
+
+def v_s3_listing(c: Ctx):
+    p, r = c.p, c.srng
+    keys = [f"backups/{p.db_name}-2026-{m:02d}-01.sql.gz" for m in range(1, 7)] + ["config/.env.production", "exports/users.csv", "keys/deploy_rsa"]
+    items = "".join(f"<Contents><Key>{k}</Key><Size>{r.randint(10_000, 900_000_000)}</Size></Contents>" for k in keys)
+    return 200, XML, (f'<?xml version="1.0" encoding="UTF-8"?><ListBucketResult><Name>{p.slug}-backups</Name><Prefix></Prefix>'
+                      f"<IsTruncated>false</IsTruncated>{items}</ListBucketResult>")
+
+
+def v_git_log(c: Ctx):
+    p, r = c.p, c.srng
+    out, prev = [], "0" * 40
+    for i in range(8):
+        h = _rs(r, 40, string.hexdigits.lower())
+        who = p.users[i % len(p.users)].split("@")[0].replace(".", " ").title()
+        out.append(f"{prev} {h} {who} <{p.users[i % len(p.users)]}> {1_740_000_000 + i * 86400} +0000\tcommit: "
+                   + r.choice(["fix db password rotation", "remove .env from repo", "add internal admin api", "update deploy token", "hotfix login"]))
+        prev = h
+    return 200, TEXT, "\n".join(out) + "\n"
+
+
+def v_htpasswd(c: Ctx):
+    p = c.p
+    return 200, TEXT, "\n".join(f"{p.admin_user}:{_bcrypt(random.Random(c.st.seed + '|ht'))}" if i == 0 else
+                                f"{p.users[i].split('@')[0]}:{_bcrypt(random.Random(f'{c.st.seed}|ht|{i}'))}" for i in range(4)) + "\n"
+
+
+def v_actuator_health(c: Ctx):
+    p = c.p
+    if "mappings" in c.path:
+        return 200, JSON, {"contexts": {"application": {"mappings": {"dispatcherServlets": {"dispatcherServlet": [
+            {"predicate": f"{{GET {u}}}", "handler": "InternalController"} for u in (LINK_USERS, LINK_ADMIN_USERS, LINK_DB, LINK_TOKENS, LINK_EXEC)]}}}}}
+    return 200, JSON, {"status": "UP", "components": {"db": {"status": "UP", "details": {"database": "PostgreSQL", "url": f"{p.db_host}:{p.db_port}"}},
+                                                      "redis": {"status": "UP", "details": {"host": p.redis_host}}},
+                       "links": [LINK_ACTUATOR, LINK_MAPPINGS]}
+
+
+def v_db_browser(c: Ctx):
+    """/api/v2/internal/db and adminer: list tables, return rows of a table, answer a trivial SELECT from the same user rows."""
+    p = c.p
+    q = (c.q.get("q") or c.q.get("sql") or c.q.get("query") or "").lower()
+    table = (c.q.get("table") or "").lower()
+    if not table:
+        for t in p.tables:
+            if t in q:
+                table = t
+                break
+    if c.path.startswith(LINK_ADMINER) and not q and not table:
+        return 200, HTML, (f"<html><head><title>Adminer</title></head><body><h2>Adminer 4.8.1 - {p.db_host}</h2><ul>"
+                           + "".join(f'<li><a href="{LINK_DB}?table={t}">{t}</a></li>' for t in p.tables) + "</ul></body></html>")
+    if not table:
+        return 200, JSON, {"database": p.db_name, "tables": list(p.tables), "usage": f"{LINK_DB}?table=<name>", "next": LINK_ADMIN_USERS}
+    n = min(50, 10 + c.st.tarpit * 5)
+    if table in ("users", "customers", "accounts"):
+        rows = [user_row(c, i) for i in range(n)]
+    else:
+        r = random.Random(f"{c.st.seed}|tbl|{table}")
+        rows = [{"id": i + 1, "user_id": r.randint(1, 8), "amount": r.randint(500, 99_000), "status": r.choice(["paid", "pending", "refunded"]),
+                 "created_at": _ts(r)} for i in range(n)]
+    return 200, JSON, {"table": table, "count": len(rows), "rows": rows}
+
+
+def v_admin_users(c: Ctx):
+    n = min(60, 12 + c.st.tarpit * 6)
+    return 200, JSON, {"users": [user_row(c, i) for i in range(n)], "total": 48_213, "next": f"{LINK_TOKENS}"}
+
+
+def v_tokens(c: Ctx):
+    p = c.p
+    rows = [{"name": "internal-api", "token": p.api_token, "scope": "admin"}, {"name": "ci-deploy", "token": p.token, "scope": "deploy"}]
+    rows += [{"name": f"user-{u['id']}", "token": u["api_token"], "scope": "user"} for u in (user_row(c, i) for i in range(1, 6))]
+    return 200, JSON, {"tokens": rows, "next": LINK_ADMIN_USERS}
+
+
 VECTORS = {
     "env_file": v_env_file, "config_json": v_config_json, "git_config": v_git_config, "sql_dump": v_sql_dump,
     "debug_info": v_debug_info, "actuator_env": v_actuator_env, "docker_api": v_docker_api, "k8s_api": v_k8s_api,
     "exec_shell": v_exec_shell, "server_status": v_server_status, "robots_txt": v_robots_txt, "sitemap_xml": v_sitemap_xml,
     "backup_listing": v_backup_listing, "job_poll": v_job_poll, "paged_items": v_paged_items, "login": v_login,
+    "wp_config": v_wp_config, "aws_credentials": v_aws_credentials, "ssh_key": v_ssh_key, "docker_compose": v_docker_compose,
+    "swagger": v_swagger, "app_log": v_app_log, "s3_listing": v_s3_listing, "git_log": v_git_log, "htpasswd": v_htpasswd,
+    "actuator_health": v_actuator_health, "db_browser": v_db_browser, "admin_users": v_admin_users, "tokens": v_tokens,
 }

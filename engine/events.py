@@ -24,7 +24,10 @@ def _trim(log_text: str) -> str:
 
 
 def _line(e: dict) -> str:
-    return f"[Loop Stage {e['stage']}] {e['atype']} · {e['method']} {e['path']} → {e['vector']}"
+    line = f"[Loop Stage {e['stage']}] {e['atype']} · {e['method']} {e['path']} → {e['vector']}"
+    if e.get("reused"):
+        line += f"  ⚠ USED LEAKED CREDENTIAL: {e['reused']}"
+    return line
 
 
 def _write(batch: list) -> None:

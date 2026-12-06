@@ -33,8 +33,16 @@ class SandboxHookPayload(BaseModel):
     request_path: str = "/"
     payload_data: str = ""
     method: str = "GET"
+    cred_hashes: list = []
 
-    @field_validator("*", mode="before")
+    @field_validator("cred_hashes", mode="before")
+    @classmethod
+    def _hashes(cls, v):
+        if not isinstance(v, (list, tuple)):
+            return []
+        return [str(x)[:64] for x in v[:8]]
+
+    @field_validator("attacker_ip", "user_agent", "request_path", "payload_data", "method", mode="before")
     @classmethod
     def _to_str(cls, v):
         if v is None:

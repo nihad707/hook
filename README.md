@@ -7,7 +7,7 @@ Everyone else never touches HOOK. Every attacker session shows up in the Control
 ```
 core/      config, database, redis (circuit breaker), security, ratelimit, keys, utils
 models/    SQLAlchemy models + Pydantic schemas
-engine/    persona, vectors (16), routing, deception, state (Redis Lua / memory), events (write-behind)
+engine/    persona, vectors (29), credentials (leaked-secret reuse detection), routing, deception, state (Redis Lua / memory), events (write-behind)
 routers/   auth, projects, trap, views
 sdk/       python/ (hook-sec, ASGI)  ·  node/ (hooksec, Express/Connect)
 migrations/ Alembic (0001 initial, 0002 unique session per IP)

@@ -41,6 +41,7 @@ class Persona:
     admin_pass: str
     tables: tuple
     users: tuple
+    api_token: str
 
 
 def _rs(rng: random.Random, n: int, alphabet: str = string.ascii_letters + string.digits) -> str:
@@ -65,7 +66,7 @@ def build_persona(seed: str) -> Persona:
         aws_key="AKIA" + _rs(rng, 16, string.ascii_uppercase + string.digits), aws_secret=_rs(rng, 40),
         jwt_secret=_rs(rng, 48), token="ghp_" + _rs(rng, 36),
         admin_user=rng.choice(["admin", "root", "sysadmin"]), admin_pass=_rs(rng, 14),
-        tables=tuple(rng.sample(_TABLES, 6)), users=users)
+        tables=tuple(rng.sample(_TABLES, 6)), users=users, api_token="hk_int_" + _rs(random.Random(seed + "|api"), 32))
 
 
 def persona_label(seed: str) -> str:

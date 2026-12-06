@@ -137,3 +137,47 @@ class ConsistencyTests(unittest.TestCase):
         st1 = AttackState(1, "203.0.113.8", make_seed(1, "203.0.113.8"), stage=1, atype="scanner")
         st2 = AttackState(1, "203.0.113.8", make_seed(1, "203.0.113.8"), stage=30, atype="scanner")
         self.assertEqual(deceive(st1, "/some/unknown", "", "GET")[0], deceive(st2, "/some/unknown", "", "GET")[0])
+
+
+class FakeWorldTests(unittest.TestCase):
+    """Broad deception: every document is stable, shares the persona/users, and routes correctly."""
+
+    def _st(self, ip="198.51.100.7"):
+        from engine.state import make_seed, AttackState
+        return AttackState(1, ip, make_seed(1, ip), 1, 0, None, 0, True)
+
+    def test_new_documents_stable_and_routed(self):
+        st = self._st()
+        for path in ("/wp-config.php", "/.aws/credentials", "/.ssh/id_rsa", "/docker-compose.yml", "/api/v2/internal/swagger.json",
+                     "/storage/logs/laravel.log", "/s3/", "/.htpasswd", "/.git/logs/HEAD", "/actuator/health", "/actuator/mappings",
+                     "/api/v2/internal/db", "/adminer.php", "/api/v2/internal/admin/users", "/api/v2/internal/tokens"):
+            a = deceive(st, path, "", "GET")
+            b = deceive(st, path, "", "GET")
+            self.assertEqual(a[1], 200, path)
+            self.assertEqual(a[3], b[3], path)
+            self.assertNotEqual(a[0], "paged_items", path)
+
+    def test_users_consistent_across_documents(self):
+        import json
+        from engine.persona import build_persona
+        st = self._st()
+        dump = deceive(st, "/backup.sql", "", "GET")[3]
+        api = deceive(st, "/api/v2/internal/admin/users", "", "GET")[3]
+        first = api["users"][1]
+        self.assertIn(f"{first['email']}\t{first['password_hash']}", dump)
+        tok = deceive(st, "/api/v2/internal/tokens", "", "GET")[3]
+        self.assertEqual(tok["tokens"][0]["token"], build_persona(st.seed).api_token)
+        self.assertIn(build_persona(st.seed).api_token, deceive(st, "/.env", "", "GET")[3])
+
+    def test_credential_reuse_detection(self):
+        import hashlib
+        from engine.credentials import find_reuse
+        from engine.persona import build_persona
+        st = self._st()
+        p = build_persona(st.seed)
+        self.assertIsNone(find_reuse(st.seed, "/api/v2/internal/db", "table=users", []))
+        self.assertEqual(find_reuse(st.seed, "/x", f"token={p.api_token}", []), "internal_api_token")
+        h = hashlib.sha256(("Bearer " + p.jwt_secret).encode()).hexdigest()
+        self.assertEqual(find_reuse(st.seed, "/x", "", [h]), "jwt_secret")
+        other = self._st("203.0.113.9")
+        self.assertIsNone(find_reuse(other.seed, "/x", f"token={p.api_token}", []))

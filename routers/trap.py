@@ -21,6 +21,7 @@ from core.database import get_db
 from core.keys import resolve_project
 from core.ratelimit import bad_key_attempts, trap_rate
 from core.utils import clean, client_ip, normalize_ip
+from engine.credentials import find_reuse
 from engine import classify, compute_delay, deceive, persona_label, state_store
 from engine.events import EVENTS, flush_events
 from models import SandboxHookPayload, SandboxSessionDB
@@ -68,15 +69,22 @@ def hook_sandbox_engine(payload: SandboxHookPayload, request: Request, backgroun
         if st.is_new:
             _hydrate_from_db(st, db)
         kind = classify(ua, path.lower(), method, st)
-        if st.atype in (None, "", "probe") or kind in ("ai_agent", "scanner"):
+        if st.atype != "cred_reuse" and (st.atype in (None, "", "probe") or kind in ("ai_agent", "scanner")):
             st.atype = kind
+        reused = None
+        try:
+            reused = find_reuse(st.seed, path, query, payload.cred_hashes)
+        except Exception:
+            log.exception("credential check failed")
+        if reused:
+            st.atype = "cred_reuse"                          # sticky: the attacker is using what we planted
         delay_ms = compute_delay(st.tarpit)
         vector, http_status, ctype, body = deceive(st, path, query, method)
         state_store.save(st)                                 # atype + login-lure counters -> Redis
 
         EVENTS.append({"pid": project_id, "ip": ip, "ua": clean(ua, 255), "path": clean(path, 120), "method": method,
                        "stage": st.stage, "atype": st.atype, "vector": vector, "tarpit": st.tarpit,
-                       "delay": delay_ms, "persona": persona_label(st.seed)})
+                       "delay": delay_ms, "persona": persona_label(st.seed), "reused": reused})
         background.add_task(flush_events)
     except Exception:
         log.exception("trap engine failure - serving generic decoy")
