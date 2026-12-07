@@ -34,6 +34,8 @@ class SandboxHookPayload(BaseModel):
     payload_data: str = ""
     method: str = "GET"
     cred_hashes: list = []
+    host: str = ""
+    quarantined: bool = False
 
     @field_validator("cred_hashes", mode="before")
     @classmethod
@@ -42,7 +44,12 @@ class SandboxHookPayload(BaseModel):
             return []
         return [str(x)[:64] for x in v[:8]]
 
-    @field_validator("attacker_ip", "user_agent", "request_path", "payload_data", "method", mode="before")
+    @field_validator("quarantined", mode="before")
+    @classmethod
+    def _bool(cls, v):
+        return v is True or str(v).strip().lower() in ("1", "true", "yes")
+
+    @field_validator("attacker_ip", "user_agent", "request_path", "payload_data", "method", "host", mode="before")
     @classmethod
     def _to_str(cls, v):
         if v is None:

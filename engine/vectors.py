@@ -44,11 +44,27 @@ LINK_TOKENS = "/api/v2/internal/tokens"
 LINK_ADMINER = "/adminer.php"
 LINK_HEALTH = "/actuator/health"
 LINK_MAPPINGS = "/actuator/mappings"
+LINK_PMA = "/phpmyadmin/"
+LINK_JENKINS = "/jenkins/"
+LINK_GRAFANA = "/grafana/"
+LINK_ES = "/_cat/indices"
+LINK_CONSUL = "/v1/agent/self"
+LINK_VAULT = "/v1/sys/health"
+LINK_COUCH = "/_all_dbs"
+LINK_TFSTATE = "/terraform.tfstate"
+LINK_HISTORY = "/.bash_history"
+LINK_SFTP = "/sftp-config.json"
+LINK_CI = "/.gitlab-ci.yml"
+LINK_TELESCOPE = "/telescope/requests"
+LINK_MANAGER = "/manager/html"
+LINK_PGPASS = "/.pgpass"
+LINK_DEPLOY = "/deploy.sh"
 
 HINTS = (LINK_ENV, LINK_GIT, LINK_SQL, LINK_ADMIN_SQL, LINK_DEBUG, LINK_EXEC, LINK_ACTUATOR, LINK_DOCKER, LINK_IMAGES,
          LINK_K8S, LINK_STATUS, LINK_USERS, LINK_JOBS, LINK_LOGIN, LINK_WPCONFIG, LINK_AWS, LINK_SSH, LINK_COMPOSE, LINK_SWAGGER,
          LINK_LOG, LINK_S3, LINK_HTPASSWD, LINK_GITLOG, LINK_DB, LINK_ADMIN_USERS, LINK_TOKENS, LINK_ADMINER, LINK_HEALTH,
-         LINK_MAPPINGS)
+         LINK_MAPPINGS, LINK_PMA, LINK_JENKINS, LINK_GRAFANA, LINK_ES, LINK_CONSUL, LINK_VAULT, LINK_COUCH, LINK_TFSTATE, LINK_HISTORY,
+         LINK_SFTP, LINK_CI, LINK_TELESCOPE, LINK_MANAGER, LINK_PGPASS, LINK_DEPLOY)
 
 JSON, TEXT, HTML, XML = "application/json", "text/plain; charset=utf-8", "text/html; charset=utf-8", "application/xml"
 
@@ -61,10 +77,17 @@ class Ctx:
     method: str
     rng: random.Random      # varies with the loop stage (dynamic details: progress, error texts)
     srng: random.Random = None  # stable per attacker+path: documents must look identical on every fetch
+    host: str = ""              # Host header the SDK saw (validated); keeps the attacker on the customer's own host
+    quarantined: bool = False
 
     @property
     def p(self) -> Persona:
         return build_persona(self.st.seed)
+
+    @property
+    def base(self) -> str:
+        """https://<customer host>, or the persona domain when the SDK is too old to send a host."""
+        return "https://" + (self.host or self.p.domain)
 
     @property
     def q(self) -> dict:
@@ -86,6 +109,13 @@ def _b64(s: str) -> str:
     return base64.b64encode(s.encode()).decode()
 
 
+def world_secrets(c) -> dict:
+    """More per-attacker secrets shared by .env, the admin settings page, CI files and Vault. Own RNG: independent of everything else."""
+    r = random.Random(f"{c.st.seed}|world-secrets")
+    return {"stripe_secret": "sk_live_" + _rs(r, 24), "smtp_password": _rs(r, 16), "slack_webhook": "https://hooks.slack.com/services/T" + _rs(r, 8, string.ascii_uppercase + string.digits) + "/B" + _rs(r, 8, string.ascii_uppercase + string.digits) + "/" + _rs(r, 24),
+            "grafana_admin": _rs(r, 14), "jenkins_token": _rs(r, 32, string.hexdigits.lower()), "vault_token": "hvs." + _rs(r, 24), "es_password": _rs(r, 16)}
+
+
 # ------------------------------------------------------------------ config / secrets leaks
 def v_env_file(c: Ctx):
     p, r = c.p, c.srng
@@ -96,6 +126,9 @@ def v_env_file(c: Ctx):
              f"AWS_ACCESS_KEY_ID={p.aws_key}", f"AWS_SECRET_ACCESS_KEY={p.aws_secret}", "AWS_DEFAULT_REGION=eu-central-1",
              f"S3_BUCKET={p.slug}-backups", "", f"JWT_SECRET={p.jwt_secret}", f"INTERNAL_API_TOKEN={p.api_token}", f"GITHUB_TOKEN={p.token}",
              f"K8S_API_SERVER=https://{p.k8s_host}:6443", f"SENTRY_DSN=https://{_rs(r, 32, string.hexdigits.lower())}@o{r.randint(1000, 9999)}.ingest.sentry.io/{r.randint(100000, 999999)}"]
+    ws = world_secrets(c)
+    lines += ["", f"STRIPE_SECRET_KEY={ws['stripe_secret']}", f"SMTP_PASSWORD={ws['smtp_password']}", f"SLACK_WEBHOOK_URL={ws['slack_webhook']}",
+              f"ADMIN_URL={c.base}/admin/dashboard", f"GRAFANA_URL={c.base}/grafana/", f"JENKINS_URL={c.base}/jenkins/", f"ELASTICSEARCH_URL={c.base}", f"VAULT_ADDR={c.base}", f"VAULT_TOKEN={ws['vault_token']}"]
     for i in range(c.st.tarpit * 3):
         lines.append(f"FEATURE_FLAG_{_rs(r, 6, string.ascii_uppercase)}={r.choice(['true', 'false'])}")
     return 200, TEXT, "\n".join(lines) + "\n"
@@ -276,7 +309,7 @@ def v_login(c: Ctx):
         st.login_fails = 0
         head, claims = _b64('{"alg":"HS256","typ":"JWT"}'), _b64('{"sub":1,"role":"superuser"}')
         tok = (head + "." + claims + "." + _rs(r, 43)).replace("=", "")
-        return 200, JSON, {"success": True, "token": tok, "role": "superuser", "redirect": LINK_ADMIN_SQL}
+        return 200, JSON, {"success": True, "token": tok, "role": "superuser", "redirect": "/admin/dashboard"}
     return 401, JSON, {"success": False, "error": r.choice(["Invalid credentials", "Authentication failed", "Invalid username or password"])}
 
 
@@ -311,7 +344,7 @@ def v_ssh_key(c: Ctx):
 
 def v_docker_compose(c: Ctx):
     p = c.p
-    return 200, "text/yaml", (f"version: '3.8'\nservices:\n  web:\n    image: {p.slug}/web:{p.app_version}\n    ports: ['8080:8080']\n"
+    return 200, TEXT, (f"version: '3.8'\nservices:\n  web:\n    image: {p.slug}/web:{p.app_version}\n    ports: ['8080:8080']\n"
                               f"    environment:\n      DATABASE_URL: postgres://{p.db_user}:{p.db_pass}@db:{p.db_port}/{p.db_name}\n"
                               f"      JWT_SECRET: {p.jwt_secret}\n      INTERNAL_API_TOKEN: {p.api_token}\n    depends_on: [db, redis]\n"
                               f"  db:\n    image: postgres:14\n    environment:\n      POSTGRES_PASSWORD: {p.db_pass}\n"
@@ -427,3 +460,12 @@ VECTORS = {
     "swagger": v_swagger, "app_log": v_app_log, "s3_listing": v_s3_listing, "git_log": v_git_log, "htpasswd": v_htpasswd,
     "actuator_health": v_actuator_health, "db_browser": v_db_browser, "admin_users": v_admin_users, "tokens": v_tokens,
 }
+
+
+def _load_world() -> None:
+    """The closed fake world (admin panels, CI, monitoring, search, vault...) lives in engine/world.py."""
+    from engine.world import WORLD_VECTORS
+    VECTORS.update(WORLD_VECTORS)
+
+
+_load_world()

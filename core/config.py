@@ -56,6 +56,7 @@ class Settings:
 
         # tarpit
         self.TARPIT_MAX_MS = _int("HOOK_TARPIT_MAX_MS", 3000)
+        self.QUARANTINE_SECONDS = _int("HOOK_QUARANTINE_SECONDS", 6 * 3600)   # 0 = never ask SDKs to quarantine an address
         self.FLOOD_WINDOW_S = _int("HOOK_FLOOD_WINDOW_S", 10)
         self.FLOOD_STEP = max(1, _int("HOOK_FLOOD_STEP", 8))
         self.FLOOD_MAX_LEVEL = _int("HOOK_FLOOD_MAX_LEVEL", 12)

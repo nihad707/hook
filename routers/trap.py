@@ -22,6 +22,7 @@ from core.keys import resolve_project
 from core.ratelimit import bad_key_attempts, trap_rate
 from core.utils import clean, client_ip, normalize_ip
 from engine.credentials import find_reuse
+from engine.quarantine import clean_host, quarantine_seconds
 from engine import classify, compute_delay, deceive, persona_label, state_store
 from engine.events import EVENTS, flush_events
 from models import SandboxHookPayload, SandboxSessionDB
@@ -79,21 +80,25 @@ def hook_sandbox_engine(payload: SandboxHookPayload, request: Request, backgroun
         if reused:
             st.atype = "cred_reuse"                          # sticky: the attacker is using what we planted
         delay_ms = compute_delay(st.tarpit)
-        vector, http_status, ctype, body = deceive(st, path, query, method)
+        host = clean_host(payload.host)
+        was_quarantined = bool(payload.quarantined)
+        vector, http_status, ctype, body = deceive(st, path, query, method, host=host, quarantined=was_quarantined)
+        q_seconds = quarantine_seconds(vector, st.atype or "", st.stage, was_quarantined)
         state_store.save(st)                                 # atype + login-lure counters -> Redis
 
         EVENTS.append({"pid": project_id, "ip": ip, "ua": clean(ua, 255), "path": clean(path, 120), "method": method,
                        "stage": st.stage, "atype": st.atype, "vector": vector, "tarpit": st.tarpit,
-                       "delay": delay_ms, "persona": persona_label(st.seed), "reused": reused})
+                       "delay": delay_ms, "persona": persona_label(st.seed), "reused": reused, "quarantined": was_quarantined})
         background.add_task(flush_events)
     except Exception:
         log.exception("trap engine failure - serving generic decoy")
-        vector, http_status, ctype, delay_ms = "fallback", 200, "application/json", 120
+        vector, http_status, ctype, delay_ms, q_seconds = "fallback", 200, "application/json", 120, 0
         body = {"data": [], "page": 1, "has_more": True, "next": "?page=2"}
 
     if (x_hook_sdk or "").strip() == "2":   # SDK v2: raw content type + status + tarpit hint
         raw = body if isinstance(body, str) else json.dumps(body, separators=(",", ":"))
         return Response(content=raw, media_type=ctype.split(";")[0],
-                        headers={"X-Hook-Status": str(http_status), "X-Hook-Delay-Ms": str(delay_ms), "X-Hook-Vector": vector})
+                        headers={"X-Hook-Status": str(http_status), "X-Hook-Delay-Ms": str(delay_ms), "X-Hook-Vector": vector,
+                                 "X-Hook-Quarantine": str(q_seconds)})
     # legacy SDKs (hooksec <= 1.x / hook_sdk v1) expect a JSON object with HTTP 200
     return JSONResponse(status_code=200, content=body if isinstance(body, (dict, list)) else {"content": body, "content_type": ctype})

@@ -1,5 +1,6 @@
 """Python SDK: rules, safety properties and a real end-to-end run SDK -> HOOK Cloud -> profiler."""
 import asyncio
+import json
 import os
 import sys
 import time
@@ -204,14 +205,17 @@ class EndToEndTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("[remote", r.text)
         r = await front.get("/", headers={"user-agent": "nuclei/3.1"})
         self.assertNotEqual(r.text, "REAL APP")
-        r = await front.get("/")                                         # a normal visitor is untouched
+        other, _, _ = protect(self.key, ip="203.0.113.92")
+        r = await other.get("/")                                         # a normal visitor from another address is untouched
         self.assertEqual(r.text, "REAL APP")
-        self.assertEqual(cloud.calls, 3)
+        r = await front.get("/")                                         # the attacker is quarantined: even "/" is the fake site
+        self.assertNotEqual(r.text, "REAL APP")
+        self.assertEqual(cloud.calls, 4)
         flush_events(True)
         rows = cloud_client.get(f"/v1/projects/{self.pid}/sandbox-sessions", headers=self.h).json()
         mine = [s for s in rows if s["ip"] == "203.0.113.91"]
         self.assertEqual(len(mine), 1)
-        self.assertEqual(mine[0]["stage"], 3)
+        self.assertEqual(mine[0]["stage"], 4)                           # 3 trap hits + 1 quarantined request
         self.assertEqual(mine[0]["type"], "scanner")
 
     async def test_the_whole_deception_loop_stays_inside_the_trap(self):
@@ -238,3 +242,98 @@ class EndToEndTests(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class QuarantineTests(unittest.IsolatedAsyncioTestCase):
+    """After a confirmed trap hit ALL traffic of that address goes to the cloud; the real app is out of reach."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.h, _, _ = new_user("quar")
+        cls.pid, cls.key = new_project(cls.h, "quar-site")
+
+    async def test_attacker_loses_access_to_the_real_app_but_other_visitors_keep_it(self):
+        front, cloud, _ = protect(self.key, ip="203.0.113.150")
+        self.assertEqual((await front.get("/api/users")).text, "REAL APP")        # not suspicious yet
+        await front.get("/.env")
+        r = await front.get("/api/users")                                        # real route, but the address is quarantined now
+        self.assertNotEqual(r.text, "REAL APP")
+        self.assertEqual((await front.get("/login")).status_code in (200, 401), True)
+        self.assertNotEqual((await front.get("/some/real/page")).text, "REAL APP")
+        honest, _, _ = protect(self.key, ip="203.0.113.151")
+        self.assertEqual((await honest.get("/api/users")).text, "REAL APP")
+
+    async def test_private_and_loopback_addresses_are_never_quarantined(self):
+        for ip in ("10.1.2.3", "127.0.0.1", "192.168.0.5", "172.16.4.4", "100.64.1.1", "::1"):
+            front, _, mw = protect(self.key, ip=ip)
+            await front.get("/.env")
+            self.assertEqual((await front.get("/api/users")).text, "REAL APP", ip)
+            self.assertEqual(len(mw._quar), 0)
+
+    async def test_private_addresses_can_opt_in_for_local_testing(self):
+        front, _, _ = protect(self.key, ip="127.0.0.1", quarantine_private_ips=True)
+        await front.get("/.env")
+        self.assertNotEqual((await front.get("/api/users")).text, "REAL APP")
+
+    async def test_never_quarantine_list_protects_your_own_addresses(self):
+        front, _, _ = protect(self.key, ip="203.0.113.160", never_quarantine=["203.0.113.0/24"])
+        await front.get("/.env")
+        self.assertEqual((await front.get("/api/users")).text, "REAL APP")
+        with self.assertRaises(ValueError):
+            HookSecurityMiddleware(real_app(), api_key="k", never_quarantine=["not-an-ip"])
+
+    async def test_quarantine_can_be_switched_off(self):
+        front, _, _ = protect(self.key, ip="203.0.113.161", quarantine=False)
+        await front.get("/.env")
+        self.assertEqual((await front.get("/api/users")).text, "REAL APP")
+
+    async def test_ignore_paths_keeps_your_own_tools_out_of_the_trap(self):
+        front, cloud, _ = protect(self.key, ip="203.0.113.162", ignore_paths=["/grafana/"])
+        self.assertEqual((await front.get("/grafana/d/abc")).text, "REAL APP")
+        self.assertEqual(cloud.calls, 0)
+        self.assertNotEqual((await front.get("/jenkins/")).text, "REAL APP")
+
+    async def test_cloud_down_a_quarantined_attacker_still_never_reaches_the_real_app(self):
+        state = {"n": 0}
+
+        def handler(req):
+            state["n"] += 1
+            if state["n"] == 1:
+                return httpx.Response(200, text="fake", headers={"x-hook-status": "200", "x-hook-quarantine": "600"})
+            return httpx.Response(500)
+        front, _ = mock_protect(handler, key="hook_k")
+        await front.get("/.env")                                                  # quarantined by the first answer
+        r = await front.get("/api/users")                                         # cloud now fails -> decoy, not the real app
+        self.assertNotEqual(r.text, "REAL APP")
+        self.assertEqual(r.status_code, 200)
+        other = httpx.AsyncClient(transport=httpx.ASGITransport(app=front._transport.app, client=("198.51.100.99", 1)), base_url="http://site")
+        self.assertEqual((await other.get("/api/users")).text, "REAL APP")        # fail-open stays for everybody else
+
+    async def test_quarantine_header_is_clamped_expires_and_is_bounded(self):
+        from hook_sec.quarantine import Quarantine
+        q = Quarantine(max_entries=100)
+        q.add("203.0.113.1", 10 ** 9)
+        self.assertTrue(q.active("203.0.113.1"))
+        self.assertLessEqual(q._until["203.0.113.1"] - time.monotonic(), 24 * 3600 + 1)
+        q._until["203.0.113.1"] = time.monotonic() - 1
+        self.assertFalse(q.active("203.0.113.1"))
+        for i in range(500):
+            q.add(f"198.51.{i // 250}.{i % 250 + 1}", 600)
+        self.assertLessEqual(len(q), 100)
+        q.add("garbage", 600)
+        self.assertFalse(q.active("garbage"))
+
+    async def test_host_and_quarantine_flag_are_forwarded_and_no_body_or_cookie(self):
+        got = []
+
+        def handler(req):
+            import json
+            got.append(json.loads(req.content))
+            return httpx.Response(200, text="fake", headers={"x-hook-quarantine": "600"})
+        front, _ = mock_protect(handler)
+        await front.get("/.env", headers={"host": "shop.example.org"})
+        await front.get("/api/users", headers={"host": "shop.example.org", "cookie": "sid=abc"})
+        self.assertEqual(got[0]["host"], "shop.example.org")
+        self.assertFalse(got[0]["quarantined"])
+        self.assertTrue(got[1]["quarantined"])
+        self.assertNotIn("sid=abc", json.dumps(got[1]))

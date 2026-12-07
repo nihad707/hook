@@ -43,13 +43,28 @@ ROUTES = [
     (_r(r"docker-compose\.ya?ml$"), "docker_compose"),
     (_r(r"^/api/v2/internal/(swagger|openapi)|^/(swagger|openapi)\.ya?ml$"), "swagger"),
     (_r(r"^/(storage/logs|logs?)/.*\.log$|^/(error|debug|laravel)\.log$"), "app_log"),
-    (_r(r"^/s3(/|$)"), "s3_listing"),
+    (_r(r"^/s3/?$"), "s3_listing"),
     (_r(r"^/actuator/(health|mappings)"), "actuator_health"),
     (_r(r"^/api/v2/internal/db|^/adminer"), "db_browser"),
     (_r(r"^/api/v2/internal/admin/users"), "admin_users"),
     (_r(r"^/api/v2/internal/tokens"), "tokens"),
     (_r(r"^/\.(git|svn)(/|$)"), "git_config"),
     (_r(r"\.sql(\.gz)?$|/db_dump"), "sql_dump"),
+    # ---- the closed world: admin panels, CI, monitoring, search, vault ...
+    (_r(r"^/(phpmyadmin\d*|pma|myadmin|mysqladmin|dbadmin)(/|$)"), "pma"),
+    (_r(r"^/(admin|panel|cp|backoffice|manage)/(?!db_dump).+|^/dashboard/?$"), "admin_panel"),
+    (_r(r"^/jenkins(/|$)|^/(job|computer)(/|$)|^/script/?$"), "jenkins"),
+    (_r(r"^/grafana(/|$)|^/api/(datasources|admin/settings|dashboards)"), "grafana"),
+    (_r(r"^/_all_dbs|^/_utils(/|$)|^/[a-z0-9_-]+/_all_docs"), "couchdb"),
+    (_r(r"^/_(cat|cluster|nodes|search|all|stats|aliases|mapping|plugin)(/|$)|^/kibana(/|$)|^/[a-z0-9_.*-]+/_(search|count|mapping|doc)(/|$)"), "elastic"),
+    (_r(r"^/v1/(sys|secret|auth|transit)(/|$)"), "vault"),
+    (_r(r"^/v1/(kv|agent|catalog|health|status|acl)(/|$)"), "consul"),
+    (_r(r"^/(graphql|graphiql|playground|api/graphql|v1/graphql)(/|$)"), "graphql"),
+    (_r(r"^/actuator/(configprops|metrics|loggers|info|httptrace|beans|threaddump|heapdump|caches|sessions|conditions|scheduledtasks)|^/(telescope|horizon|_profiler|_ignition)(/|$)"), "diagnostics"),
+    (_r(r"^/wp-json|^/wp-content/|^/wp-includes/|^/readme\.html$|^/license\.txt$"), "wordpress"),
+    (_r(r"^/api/v4/"), "gitlab"),
+    (_r(r"^/s3/.+"), "s3_object"),
+    (_r(r"/(\.bash_history|\.mysql_history|\.pgpass|\.git-credentials|sftp-config\.json|sftp\.json|terraform\.tfstate(\.backup)?|\.gitlab-ci\.yml|deploy\.yml|jenkinsfile|deploy\.sh|application\.properties|database\.yml|secrets\.yml|credentials\.json|config\.yml|id_rsa\.pub|composer\.json|package\.json)$"), "ci_file"),
     (_r(r"^/(config|settings|appsettings)\.json$|^/\.aws/|^/\.npmrc$|^/\.docker/"), "config_json"),
     (_r(r"^/api/v2/internal/exec|/(exec|shell|cmd)/?$"), "exec_shell"),
     (_r(r"^/(api/v\d+/)?debug|^/_debug|^/phpinfo"), "debug_info"),
@@ -61,7 +76,7 @@ ROUTES = [
     (_r(r"^/sitemap\.xml$"), "sitemap_xml"),
     (_r(r"/jobs?(/|$)"), "job_poll"),
     (_r(r"^/api/(v\d+/)?(internal/)?(users|items|orders|customers|accounts|products)|^/api/v2/internal/(users|export)"), "paged_items"),
-    (_r(r"login|signin|wp-admin|xmlrpc|phpmyadmin|^/admin/?$|^/auth"), "login"),
+    (_r(r"login|signin|wp-admin|xmlrpc|^/admin/?$|^/auth|^/(manager|jmx-console|web-console|cpanel|webmail|roundcube|owa|sslvpn|vpn|remote)(/|$)"), "login"),
     (_r(r"^/(backup|backups|old|archive)/?$"), "backup_listing"),
 ]
 
@@ -76,6 +91,20 @@ FALLBACK = {
 }
 
 assert all(name in VECTORS for _, name in ROUTES)
+
+
+_STATIC = re.compile(r"\.(js|css|map|png|jpe?g|gif|svg|ico|woff2?|ttf|eot|webp)$")
+
+
+def world_fallback(path: str) -> str:
+    """Quarantined address, path we have no document for: answer like the company's own site, never 404."""
+    if path in ("/", "/index.html", "/index.php", "/home"):
+        return "world_home"
+    if _STATIC.search(path):
+        return "static_stub"
+    if path.startswith("/api/") or path.endswith(".json"):
+        return "api_generic"
+    return "world_page"
 
 
 def route(path: str) -> str | None:

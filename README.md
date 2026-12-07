@@ -7,7 +7,7 @@ Everyone else never touches HOOK. Every attacker session shows up in the Control
 ```
 core/      config, database, redis (circuit breaker), security, ratelimit, keys, utils
 models/    SQLAlchemy models + Pydantic schemas
-engine/    persona, vectors (29), credentials (leaked-secret reuse detection), routing, deception, state (Redis Lua / memory), events (write-behind)
+engine/    persona, vectors (47), world (admin panels, Jenkins, Grafana, Elasticsearch, Vault, GraphQL, ...), quarantine, credentials (leaked-secret reuse detection), routing, deception, state (Redis Lua / memory), events (write-behind)
 routers/   auth, projects, trap, views
 sdk/       python/ (hook-sec, ASGI)  ·  node/ (hooksec, Express/Connect)
 migrations/ Alembic (0001 initial, 0002 unique session per IP)
@@ -66,3 +66,16 @@ pip install -r requirements-dev.txt
 python -m pytest tests -q            # engine, API, Python SDK, SDK→cloud end-to-end
 cd sdk/node && npm test              # Node SDK
 ```
+
+
+## The closed fake world and quarantine
+
+* `engine/world.py`: one attacker = one fake company. Users, tokens, servers, payments and secrets are derived from that
+  persona, so they look identical in the admin panel, phpMyAdmin, Elasticsearch, CI logs, Vault, GraphQL and the SQL dump.
+  Every link points to another page of the same world (relative paths on the customer's own host): a crawler or AI agent
+  can wander for thousands of pages and never leaves.
+* `engine/quarantine.py`: decides when an SDK should send ALL traffic of an address to the cloud (`HOOK_QUARANTINE_SECONDS`,
+  default 6 h, 0 = off). For a quarantined address unknown paths answer like the company's own site (home, pages, generic
+  JSON API, static stubs) - never 404, never the real app.
+* The cloud never receives request bodies or cookies; only hashes of credential headers (to notice replayed planted secrets).
+* Limits of the approach: only HTTP is simulated; private IPs inside the fake documents are dead ends by nature.
