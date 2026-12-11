@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HOOK — Autonomous AI-Driven Security & Deception Platform</title>
-<meta name="description" content="HOOK traps autonomous AI agents and scanners in endless virtual server sandboxes. Integrate in minutes with the pip or npm SDK.">
+<title>HOOK — Deception for AI agents, scanners and bots</title>
+<meta name="description" content="HOOK answers AI agents, scanners and bots with a convincing fake world, raises an alert the moment one replays a planted secret, and never touches real visitors. SDKs for Python, Node, Flask/Django and Cloudflare.">
 <meta name="theme-color" content="#070a0d">
 <link rel="icon" type="image/png" href="/static/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -173,9 +173,9 @@ footer{border-top:1px solid var(--line);padding:56px 0 40px;background:#05080a}
 
 <header class="hero"><div class="wrap">
   <div>
-    <div class="eyebrow">Security awareness, rebuilt</div>
-    <h1>Autonomous AI-Driven Deception for <span class="hl">Modern Enterprises</span></h1>
-    <p class="lead">Stop autonomous LLM agents and smart scrapers with deception-as-a-service. Isolate attackers in endless virtual server loops — while real users never feel a thing.</p>
+    <div class="eyebrow">Deception, not blocking</div>
+    <h1>Catch AI agents and scanners <span class="hl">before they find anything real</span></h1>
+    <p class="lead">HOOK serves automated attackers a consistent fake company — secrets, databases, admin panels — and tells you the moment one of them uses a planted credential. Real visitors never touch HOOK.</p>
     <div class="cta-row">
       <a class="btn primary" href="/admin#register">Get your API key →</a>
       <a class="btn" href="#integrate">▶ See integration</a>
@@ -253,9 +253,9 @@ footer{border-top:1px solid var(--line);padding:56px 0 40px;background:#05080a}
     <p>Every probe becomes a session with an IP, an agent signature and a step-by-step log you can read in seconds.</p>
   </div>
   <div class="grid3">
-    <div class="card"><div class="ico">🤖</div><h3>AI Agent Detection</h3><p>Instant recognition of LLM signatures, automated scrapers and pentest frameworks hitting your endpoints.</p></div>
-    <div class="card"><div class="ico">🌐</div><h3>Fake Ports & IPs</h3><p>Virtual internal addresses and decoy ports exposed in real time to keep the agent busy.</p></div>
-    <div class="card"><div class="ico">🗄️</div><h3>Decoy Databases</h3><p>Fake schemas and credentials that lead nowhere — keeping threats isolated from live data.</p></div>
+    <div class="card"><div class="ico">🤖</div><h3>Agent &amp; bot detection</h3><p>Known agent and scanner signatures, browsers that lack browser headers, and machine-speed behaviour — combined into a 0–100 risk score per visitor.</p></div>
+    <div class="card"><div class="ico">🌐</div><h3>Proof, not guesses</h3><p>Every secret in the fake world is unique to one visitor. If it comes back, that visitor is an attacker — you get a signed webhook (Slack, Discord or JSON) within seconds.</p></div>
+    <div class="card"><div class="ico">🗄️</div><h3>Safe by design</h3><p>Fail-open SDKs, no bodies or cookies sent, secret query values masked, quarantine bound to IP + User-Agent with proxy detection. Export or erase your data at any time.</p></div>
   </div>
   <div class="pills"><span class="pill">Banking</span><span class="pill">Telecom</span><span class="pill">E-Commerce</span><span class="pill">SaaS</span><span class="pill">IT</span></div>
 </div></section>
@@ -269,12 +269,12 @@ footer{border-top:1px solid var(--line);padding:56px 0 40px;background:#05080a}
 
 <footer><div class="wrap">
   <div class="foot">
-    <div><a href="/" class="brand" style="margin:0"><img src="/static/logo.png" alt="HOOK"> HOOK</a><p class="d">AI-powered deception and sandbox platform for organizations that take their security seriously.</p></div>
+    <div><a href="/" class="brand" style="margin:0"><img src="/static/logo.png" alt="HOOK"> HOOK</a><p class="d">Deception platform for teams that want early, low-noise attacker signals.</p></div>
     <div><h6>Platform</h6><a href="#features">Features</a><a href="#how">Interactive preview</a><a href="#integrate">Integration</a></div>
     <div><h6>Developers</h6><a href="/docs">API reference</a><a href="#integrate">pip: hook-sec</a><a href="https://www.npmjs.com/package/hooksec" target="_blank" rel="noopener">npm: hooksec</a></div>
     <div><h6>Account</h6><a href="/admin">Company login</a><a href="/admin#register">Create account</a></div>
   </div>
-  <div class="legal"><span>© 2026 HOOK Security Inc. All rights reserved.</span><span>Built for the human layer of security.</span></div>
+  <div class="legal"><span>© 2026 HOOK</span><span>Open-source SDKs (MIT)</span></div>
 </div></footer>
 
 <script>
@@ -284,7 +284,7 @@ const esc = s => s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c
 
 /* features */
 const FEATS = [
-  {i:'🤖',t:'AI agent detection',d:'Know who is really knocking.',p:'HOOK recognises LLM agents, scanners, brute-forcers and scrapers by signature and by the trap paths only a bot would ever touch — and adapts its answers to each.',c:['LLM / agent signatures','Honeytoken paths (/.env, …)','Zero impact on real users','Extend with your own rules'],code:'GET /.env\nUser-Agent: langchain/0.2  →  type: ai_agent'},
+  {i:'🤖',t:'Agent & bot detection',d:'Know who is really knocking.',p:'HOOK classifies agents, scanners, brute-forcers and scrapers by signature, by browser-header inconsistencies and by request speed, and by the trap paths only a bot would ever touch — then scores the risk.',c:['Agent & scanner signatures','Honeytoken paths (/.env, …)','Zero impact on real users','Extend with your own rules'],code:'GET /.env\nUser-Agent: langchain/0.2  →  type: ai_agent'},
   {i:'🎭',t:'Adaptive deception engine',d:'A different lie for every attacker.',p:'Instead of one fixed script, each attacker gets a consistent fake company: leaked .env files, fake access tokens, SQL dumps, even Docker and Kubernetes API replies — every answer links to the next fake discovery.',c:['Fake .env & config leaks','Docker / Kubernetes API replicas','Decoy SQL dumps & tokens','Consistent persona per attacker'],code:'GET /api/v1/namespaces/production/secrets\n→ SecretList (fake) · next: /containers/json'},
   {i:'🕸️',t:'Tarpit, never block',d:'Slow them down without a 403.',p:'Floods are never answered with 403 or 429 — that would reveal the trap. HOOK stretches the response time and deepens the loop with endless pagination, polling jobs and bigger dumps, burning the attacker’s time and compute.',c:['No 403 / 429 tells','Growing artificial delay','Endless pagination & job polling','Capped to protect your app'],code:'38 req / 10 s  →  tarpit level 4  →  +1.1 s\nnext: /api/v2/internal/users?page=2841'},
   {i:'📊',t:'Attacker profiler',d:'Read the session in seconds.',p:'The Control Center lists every trapped agent with IP, attack type, loop depth and a step-by-step deception log, refreshed live.',c:['Live auto-refresh','Attack-type classification','Per-project isolation','Copy-paste integration'],code:'[Loop Stage 7] ai_agent · GET /.env → env_file'}

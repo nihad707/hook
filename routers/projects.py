@@ -1,14 +1,21 @@
 """Projects, API keys and the attacker profiler feed."""
 from __future__ import annotations
 
+import csv
+import io
+import json
+from datetime import datetime, timezone
+
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import Response
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from core.config import settings
 from core.database import get_db
 from core.keys import invalidate, new_api_key
-from models import ProjectCreate, ProjectDB, ProjectKeyDB, SandboxSessionDB
+from engine import alerts
+from models import AlertSettings, ProjectCreate, ProjectDB, ProjectKeyDB, ProjectSettings, SandboxSessionDB
 from .deps import current_user_id
 
 router = APIRouter(tags=["projects"])
@@ -30,7 +37,8 @@ def _list_projects(db: Session, uid: int):
                 .order_by(ProjectKeyDB.id).all())
         for pid, prefix in rows:
             prefixes.setdefault(pid, prefix)
-    return [{"id": p.id, "name": p.name, "prefix": prefixes.get(p.id, "none")} for p in projects]
+    return [{"id": p.id, "name": p.name, "prefix": prefixes.get(p.id, "none"), "alerts": bool(p.alert_url),
+             "retention_days": p.retention_days or settings.SESSION_RETENTION_DAYS} for p in projects]
 
 
 def _create_project(db: Session, uid: int, data: ProjectCreate):
@@ -103,7 +111,11 @@ def get_stats(project_id: int, uid: int = Depends(current_user_id), db: Session 
     sessions, loops, deepest, types = db.query(
         func.count(S.id), func.coalesce(func.sum(S.current_stage), 0), func.coalesce(func.max(S.current_stage), 0),
         func.count(func.distinct(S.attack_type))).filter(S.project_id == project_id).one()
-    return {"sessions": int(sessions), "loops": int(loops), "deepest": int(deepest), "types": int(types)}
+    high = db.query(func.count(S.id)).filter(S.project_id == project_id, S.risk >= 70).scalar() or 0
+    quar = db.query(func.count(S.id)).filter(S.project_id == project_id, S.quarantined > 0).scalar() or 0
+    reused = db.query(func.count(S.id)).filter(S.project_id == project_id, S.reused_credential.isnot(None)).scalar() or 0
+    return {"sessions": int(sessions), "loops": int(loops), "deepest": int(deepest), "types": int(types),
+            "high_risk": int(high), "quarantined": int(quar), "cred_reuse": int(reused)}
 
 
 @router.get("/v1/projects/{project_id}/sandbox-sessions")
@@ -128,4 +140,111 @@ def get_sandbox_sessions(project_id: int, limit: int = Query(200, ge=1, le=500),
         "last_seen": (s.last_seen or s.created_at).isoformat(),
         "type": s.attack_type or "unknown",
         "tarpit": s.tarpit_level or 0,
+        "risk": s.risk or 0,
+        "quarantined": s.quarantined or 0,
+        "reused": s.reused_credential,
     } for s in sessions]
+
+
+# ---- privacy: export and erasure -----------------------------------------------------------------------------------
+def _csv_safe(v) -> str:
+    """Attacker-controlled text must not turn into a spreadsheet formula."""
+    t = "" if v is None else str(v)
+    return "'" + t if t[:1] in ("=", "+", "-", "@", "\t", "\r") else t
+
+
+@router.get("/v1/projects/{project_id}/export")
+def export_sessions(project_id: int, format: str = Query("json", pattern="^(json|csv)$"), uid: int = Depends(current_user_id),
+                    db: Session = Depends(get_db)):
+    proj = _owned_project(db, project_id, uid)
+    rows = db.query(SandboxSessionDB).filter(SandboxSessionDB.project_id == proj.id).order_by(SandboxSessionDB.id).limit(100000).all()
+    cols = ["id", "ip", "type", "risk", "stage", "tarpit", "quarantined_requests", "reused_credential", "agent", "created_at", "last_seen", "log"]
+
+    def rec(s):
+        return [s.id, s.attacker_ip, s.attack_type or "unknown", s.risk or 0, s.current_stage, s.tarpit_level or 0, s.quarantined or 0,
+                s.reused_credential, s.agent_signature, s.created_at.isoformat() if s.created_at else None,
+                s.last_seen.isoformat() if s.last_seen else None, s.ai_thought_log]
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d")
+    if format == "csv":
+        buf = io.StringIO()
+        w = csv.writer(buf)
+        w.writerow(cols)
+        for s in rows:
+            w.writerow([_csv_safe(x) for x in rec(s)])
+        return Response(buf.getvalue(), media_type="text/csv; charset=utf-8",
+                        headers={"Content-Disposition": f'attachment; filename="hook-{proj.id}-{stamp}.csv"'})
+    return Response(json.dumps([dict(zip(cols, rec(s))) for s in rows]), media_type="application/json",
+                    headers={"Content-Disposition": f'attachment; filename="hook-{proj.id}-{stamp}.json"'})
+
+
+@router.delete("/v1/projects/{project_id}/sessions")
+def erase_sessions(project_id: int, uid: int = Depends(current_user_id), db: Session = Depends(get_db)):
+    """Right to erasure: removes every recorded session of the project (IPs, agents, logs)."""
+    proj = _owned_project(db, project_id, uid)
+    n = db.query(SandboxSessionDB).filter(SandboxSessionDB.project_id == proj.id).delete(synchronize_session=False)
+    db.commit()
+    return {"deleted": int(n)}
+
+
+@router.delete("/v1/projects/{project_id}/sessions/{session_id}", status_code=204)
+def erase_session(project_id: int, session_id: int, uid: int = Depends(current_user_id), db: Session = Depends(get_db)):
+    proj = _owned_project(db, project_id, uid)
+    n = db.query(SandboxSessionDB).filter(SandboxSessionDB.project_id == proj.id, SandboxSessionDB.id == session_id).delete(synchronize_session=False)
+    db.commit()
+    if not n:
+        raise HTTPException(status_code=404, detail="Session not found")
+
+
+@router.patch("/v1/projects/{project_id}/settings")
+def update_settings(project_id: int, data: ProjectSettings, uid: int = Depends(current_user_id), db: Session = Depends(get_db)):
+    proj = _owned_project(db, project_id, uid)
+    proj.retention_days = data.retention_days
+    db.commit()
+    return {"retention_days": proj.retention_days or settings.SESSION_RETENTION_DAYS}
+
+
+# ---- alerts ---------------------------------------------------------------------------------------------------------
+def _alert_view(p: ProjectDB, secret: str | None = None):
+    out = {"url": p.alert_url, "kind": p.alert_kind or "generic", "min_risk": p.alert_min_risk or 70, "enabled": bool(p.alert_url)}
+    if secret:
+        out["secret"] = secret          # shown once: used to verify X-Hook-Signature
+    return out
+
+
+@router.get("/v1/projects/{project_id}/alerts")
+def get_alerts(project_id: int, uid: int = Depends(current_user_id), db: Session = Depends(get_db)):
+    return _alert_view(_owned_project(db, project_id, uid))
+
+
+@router.put("/v1/projects/{project_id}/alerts")
+def set_alerts(project_id: int, data: AlertSettings, uid: int = Depends(current_user_id), db: Session = Depends(get_db)):
+    proj = _owned_project(db, project_id, uid)
+    url = (data.url or "").strip()
+    secret = None
+    if not url:
+        proj.alert_url, proj.alert_secret = None, None
+    else:
+        try:
+            url = alerts.validate_webhook_url(url)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
+        if url != proj.alert_url or data.rotate_secret or not proj.alert_secret:
+            secret = alerts.new_secret()
+            proj.alert_secret = secret
+        proj.alert_url = url
+    proj.alert_kind, proj.alert_min_risk = data.kind, data.min_risk
+    db.commit()
+    alerts.invalidate(proj.id)
+    return _alert_view(proj, secret)
+
+
+@router.post("/v1/projects/{project_id}/alerts/test")
+def test_alerts(project_id: int, uid: int = Depends(current_user_id), db: Session = Depends(get_db)):
+    proj = _owned_project(db, project_id, uid)
+    if not proj.alert_url:
+        raise HTTPException(status_code=400, detail="No webhook configured")
+    try:
+        status = alerts.send_test({"url": proj.alert_url, "secret": proj.alert_secret or "", "kind": proj.alert_kind or "generic", "name": proj.name})
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Delivery failed: {str(exc)[:200]}")
+    return {"delivered": 200 <= status < 400, "status": status}

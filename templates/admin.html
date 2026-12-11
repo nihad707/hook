@@ -88,7 +88,13 @@ header.bar .in{max-width:1320px;margin:0 auto;padding:0 24px;height:62px;display
 .keybanner p{font-size:13px;color:var(--mu)}
 .head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:20px;flex-wrap:wrap}
 .head h2{font-size:30px;letter-spacing:-.02em;margin-top:8px}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:14px;margin-bottom:20px}
+.risk{font:700 11px var(--mono);padding:3px 8px;border-radius:6px;border:1px solid var(--line);color:var(--mu);white-space:nowrap}
+.risk.medium{color:#ffd166;border-color:rgba(255,209,102,.35)}.risk.high{color:#ff9c6b;border-color:rgba(255,156,107,.4);background:rgba(255,156,107,.08)}
+.risk.critical{color:#fff;background:#d9362b;border-color:#d9362b}
+.flag{font:600 10px var(--mono);padding:2px 6px;border-radius:5px;margin-left:4px;white-space:nowrap}.flag.q{color:#7cc4ff;border:1px solid rgba(124,196,255,.35)}.flag.c{color:#ffd166;border:1px solid rgba(255,209,102,.45)}
+.sec{border-top:1px solid var(--line);padding-top:16px;margin-top:18px}.sec h4{margin:0 0 6px;font-size:14px}
+select{width:100%;background:#05080a;border:1px solid var(--line);color:var(--tx);border-radius:8px;padding:10px;font:14px var(--sans)}
 .stat{padding:18px 20px}
 .stat .n{font-size:30px;font-weight:700;color:var(--g);letter-spacing:-.02em;line-height:1.1}
 .stat .l{font:11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mu2);margin-top:6px}
@@ -111,6 +117,7 @@ tr:hover td{background:rgba(186,255,0,.02)}
 .atype.cred_reuse{color:#ffd166;background:rgba(255,209,102,.1);border-color:rgba(255,209,102,.4);font-weight:700}
 .atype.bruteforce{color:#ff9c9c;background:rgba(255,107,107,.08);border-color:rgba(255,107,107,.28)}
 .atype.scraper{color:#d6a8ff;background:rgba(214,168,255,.08);border-color:rgba(214,168,255,.28)}
+.atype.automation{color:#ffb86b;background:rgba(255,184,107,.08);border-color:rgba(255,184,107,.3)}
 .atype.probe,.atype.unknown{color:var(--mu);background:transparent;border-color:var(--line)}
 .tp{font:11px var(--mono);color:var(--amber);margin-left:4px;white-space:nowrap}
 .loop{font:700 11px var(--mono);padding:4px 10px;border-radius:999px;background:rgba(255,180,84,.12);color:var(--amber);border:1px solid rgba(255,180,84,.3);white-space:nowrap}
@@ -204,12 +211,16 @@ pre.code .c{color:var(--mu2)} pre.code .k{color:var(--g)} pre.code .s{color:#ffd
       <div class="card stat"><div class="n" id="sLoops">0</div><div class="l">Total loop steps</div></div>
       <div class="card stat"><div class="n" id="sAgents">0</div><div class="l">Attack types seen</div></div>
       <div class="card stat"><div class="n" id="sDeep">0</div><div class="l">Deepest loop</div></div>
+      <div class="card stat"><div class="n" id="sHigh">0</div><div class="l">High-risk sessions</div></div>
+      <div class="card stat"><div class="n" id="sCred">0</div><div class="l">Planted secrets used</div></div>
     </div>
 
     <div class="card">
       <div class="tabs" id="tabs">
         <button data-p="profiler" class="on">🎣 Attacker profiler</button>
         <button data-p="integrate">⚡ Integration</button>
+        <button data-p="alerts">🔔 Alerts</button>
+        <button data-p="settings">🛡 Data &amp; account</button>
       </div>
 
       <div class="pane" id="pane-profiler">
@@ -220,9 +231,54 @@ pre.code .c{color:var(--mu2)} pre.code .k{color:var(--g)} pre.code .s{color:#ffd
           <span class="sp"></span><span class="mono" style="font-size:11px;color:var(--mu2)" id="updated"></span>
         </div>
         <div class="tbl-wrap"><table>
-          <thead><tr><th>Attacker IP</th><th>AI agent signature</th><th>Type</th><th>Loop</th><th>Time</th><th>Deception log (fake ports, IPs & DB)</th></tr></thead>
+          <thead><tr><th>Attacker IP</th><th>Agent signature</th><th>Type</th><th>Risk</th><th>Loop</th><th>Time</th><th>Deception log (fake ports, IPs & DB)</th></tr></thead>
           <tbody id="rows"></tbody>
         </table></div>
+      </div>
+
+      <div class="pane hidden" id="pane-alerts">
+        <div class="grid2">
+          <div>
+            <label>Webhook URL (https only)</label>
+            <input id="alUrl" placeholder="https://hooks.slack.com/services/…" maxlength="500" autocomplete="off">
+            <label style="margin-top:12px">Format</label>
+            <select id="alKind"><option value="generic">Generic JSON (HMAC-signed)</option><option value="slack">Slack</option><option value="discord">Discord</option></select>
+            <label style="margin-top:12px">Alert when risk is at least</label>
+            <input id="alRisk" type="number" min="1" max="100" value="70">
+            <div class="kv" style="margin-top:14px"><button class="btn primary" id="alSave">Save</button><button class="btn" id="alTest">Send test</button><button class="btn" id="alRotate">Rotate secret</button></div>
+            <div id="alSecretBox" class="keybanner hidden" style="margin-top:12px"><b>Signing secret — shown once</b><div class="row"><code id="alSecret"></code><button class="btn sm" id="alCopy">Copy</button></div></div>
+            <p class="note" id="alMsg"></p>
+          </div>
+          <div>
+            <p class="note"><b>When it fires:</b> a visitor reaches the risk threshold (once per attacker per 15 min), and <b>always</b> when someone replays a credential that HOOK planted — that is proof, not a guess. At most 60 alerts per hour.</p>
+            <p class="note"><b>Verify the signature</b> (generic format): <code>HMAC-SHA256(secret, timestamp + "." + body)</code> must equal the <code>X-Hook-Signature</code> header; reject old <code>X-Hook-Timestamp</code> values.</p>
+            <p class="note">Webhooks must be public https addresses. Private, loopback and cloud-metadata addresses are refused.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="pane hidden" id="pane-settings">
+        <div class="grid2">
+          <div>
+            <div class="sec" style="border:0;margin:0;padding:0"><h4>Export</h4>
+              <p class="note">All recorded sessions of this project, with risk, type, agent and the step log.</p>
+              <div class="kv"><button class="btn" id="exJson">Download JSON</button><button class="btn" id="exCsv">Download CSV</button></div></div>
+            <div class="sec"><h4>Retention</h4>
+              <p class="note">Sessions older than this are deleted automatically.</p>
+              <div class="kv"><input id="retDays" type="number" min="1" max="365" style="max-width:120px"> days <button class="btn" id="retSave">Save</button></div></div>
+            <div class="sec"><h4>Erase data</h4>
+              <p class="note">Permanently deletes every recorded session (attacker IPs, agents, logs) of this project.</p>
+              <button class="btn danger" id="eraseBtn">🗑 Erase all sessions</button></div>
+            <p class="note" id="stMsg"></p>
+          </div>
+          <div>
+            <div class="sec" style="border:0;margin:0;padding:0"><h4>Change password</h4>
+              <p class="note">Signs out every other device and session.</p>
+              <input id="pwCur" type="password" placeholder="Current password" autocomplete="current-password" style="margin-bottom:8px">
+              <input id="pwNew" type="password" placeholder="New password (min. 8 characters)" autocomplete="new-password" style="margin-bottom:8px">
+              <button class="btn" id="pwSave">Change password</button><p class="note" id="pwMsg"></p></div>
+          </div>
+        </div>
       </div>
 
       <div class="pane hidden" id="pane-integrate">
@@ -238,7 +294,7 @@ pre.code .c{color:var(--mu2)} pre.code .k{color:var(--g)} pre.code .s{color:#ffd
           </div>
           <div>
             <div class="codehead" id="snipTabs">
-              <button class="chipb on" data-s="py">Python</button><button class="chipb" data-s="node">Node</button><button class="chipb" data-s="env">.env</button><button class="chipb" data-s="verify">Verify</button>
+              <button class="chipb on" data-s="py">Python</button><button class="chipb" data-s="node">Node</button><button class="chipb" data-s="wsgi">Flask/Django</button><button class="chipb" data-s="edge">Cloudflare</button><button class="chipb" data-s="env">.env</button><button class="chipb" data-s="verify">Verify</button>
               <span class="sp"></span><button class="btn sm" id="copySnip">Copy</button>
             </div>
             <pre class="code" id="snip"></pre>
@@ -308,7 +364,7 @@ function logout(){
   $('#authView').classList.remove('hidden'); $('#password').value=''; $('#keyBanner').classList.add('hidden');
   setMode('login'); history.replaceState(null,'',location.pathname);
 }
-$('#logoutBtn').onclick = logout;
+$('#logoutBtn').onclick = async () => { try{ await api('/v1/auth/logout', {method:'POST'}); }catch{} logout(); };
 $('#userBtn').onclick = e => { e.stopPropagation(); $('#menu').classList.toggle('hidden'); };
 document.addEventListener('click', e => { if(!e.target.closest('#userBox')) $('#menu').classList.add('hidden'); });
 
@@ -371,6 +427,7 @@ async function loadSessions(){
   sessions = r.ok ? r.data : []; if(st.ok) stats = st.data; renderSessions();
   $('#updated').textContent = 'updated ' + new Date().toLocaleTimeString();
 }
+const riskCls = r => r>=90?'critical':r>=70?'high':r>=40?'medium':'low';
 function renderSessions(){
   const q = $('#search').value.trim().toLowerCase();
   const list = sessions.filter(s => !q || (s.ip||'').toLowerCase().includes(q) || (s.agent||'').toLowerCase().includes(q) || (s.type||'').toLowerCase().includes(q));
@@ -378,12 +435,14 @@ function renderSessions(){
   $('#sLoops').textContent = stats.loops;
   $('#sAgents').textContent = stats.types;
   $('#sDeep').textContent = stats.deepest;
-  if(!selected){ $('#rows').innerHTML = `<tr><td colspan="6"><div class="placeholder"><b>No project selected</b>Create a project in the sidebar to start catching AI agents.</div></td></tr>`; return; }
-  if(!list.length){ $('#rows').innerHTML = `<tr><td colspan="6"><div class="placeholder"><b>${sessions.length?'No matches':'Sandbox is clean — no AI hackers caught yet'}</b>${sessions.length?'Try a different filter.':'Open the <b style="display:inline;color:var(--g)">Integration</b> tab to connect your app, then probe it with the <b style="display:inline;color:var(--g)">Verify</b> snippet.'}</div></td></tr>`; return; }
+  $('#sHigh').textContent = stats.high_risk||0;
+  $('#sCred').textContent = stats.cred_reuse||0;
+  if(!selected){ $('#rows').innerHTML = `<tr><td colspan="7"><div class="placeholder"><b>No project selected</b>Create a project in the sidebar to start catching bots and agents.</div></td></tr>`; return; }
+  if(!list.length){ $('#rows').innerHTML = `<tr><td colspan="7"><div class="placeholder"><b>${sessions.length?'No matches':'Nothing caught yet — your sandbox is quiet'}</b>${sessions.length?'Try a different filter.':'Open the <b style="display:inline;color:var(--g)">Integration</b> tab to connect your app, then probe it with the <b style="display:inline;color:var(--g)">Verify</b> snippet.'}</div></td></tr>`; return; }
   $('#rows').innerHTML = list.map(s => {
     const lines = String(s.log||'').split('\n'), long = lines.length>3;
     const short = long ? '… ' + (lines.length-3) + ' earlier step(s)\n' + lines.slice(-3).join('\n') : s.log;
-    return `<tr><td class="ip">${esc(s.ip)}</td><td><div class="ua" title="${esc(s.agent)}">${esc(s.agent)}</div></td><td><span class="atype ${esc(s.type)}">${esc(String(s.type).replace('_',' '))}</span>${s.tarpit?` <span class="tp" title="Flood detected — slowed down, never blocked (level ${esc(s.tarpit)})">🕸 ${esc(s.tarpit)}</span>`:''}</td><td><span class="loop">Loop #${esc(s.stage)}</span></td><td class="mono" style="font-size:12px;color:var(--mu)">${esc(s.time)}</td>
+    return `<tr><td class="ip">${esc(s.ip)}</td><td><div class="ua" title="${esc(s.agent)}">${esc(s.agent)}</div></td><td><span class="atype ${esc(s.type)}">${esc(String(s.type).replace('_',' '))}</span>${s.quarantined?' <span class="flag q" title="This address was answered by HOOK for all its requests">QUARANTINE</span>':''}${s.reused?` <span class="flag c" title="Replayed a secret planted by HOOK: ${esc(s.reused)}">LEAKED KEY USED</span>`:''}${s.tarpit?` <span class="tp" title="Flood detected — slowed down, never blocked (level ${esc(s.tarpit)})">🕸 ${esc(s.tarpit)}</span>`:''}</td><td><span class="risk ${riskCls(s.risk)}">${esc(s.risk||0)}</span></td><td><span class="loop">Loop #${esc(s.stage)}</span></td><td class="mono" style="font-size:12px;color:var(--mu)">${esc(s.time)}</td>
       <td><div class="log" data-full="${esc(s.log)}" data-short="${esc(short)}">${esc(short)}</div>${long?'<button class="more">show all</button>':''}</td></tr>`;
   }).join('');
   document.querySelectorAll('.more').forEach(b=>b.onclick=()=>{ const l=b.previousElementSibling; const open=b.textContent==='show all'; l.textContent = open?l.dataset.full:l.dataset.short; b.textContent = open?'collapse':'show all'; });
@@ -394,9 +453,60 @@ function startTimer(){ clearInterval(timer); timer = setInterval(()=>{ if($('#au
 /* ---------- tabs ---------- */
 function showTab(t){
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on', b.dataset.p===t));
-  ['profiler','integrate'].forEach(n=>$('#pane-'+n).classList.toggle('hidden', n!==t));
+  ['profiler','integrate','alerts','settings'].forEach(n=>$('#pane-'+n).classList.toggle('hidden', n!==t));
+  if(t==='alerts') loadAlerts(); if(t==='settings') loadSettings();
 }
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.p));
+
+/* ---------- alerts ---------- */
+async function loadAlerts(){
+  const p = curProject(); if(!p) return;
+  const r = await api(`/v1/projects/${p.id}/alerts`);
+  if(!r.ok) return;
+  $('#alUrl').value = r.data.url || ''; $('#alKind').value = r.data.kind; $('#alRisk').value = r.data.min_risk; $('#alMsg').textContent = r.data.enabled ? 'Alerts are on.' : 'Alerts are off.';
+}
+async function saveAlerts(rotate){
+  const p = curProject(); if(!p) return;
+  const r = await api(`/v1/projects/${p.id}/alerts`, {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({url:$('#alUrl').value.trim(), kind:$('#alKind').value, min_risk:+$('#alRisk').value||70, rotate_secret:!!rotate})});
+  if(!r.ok){ $('#alMsg').textContent = detail(r.data); return; }
+  $('#alMsg').textContent = r.data.enabled ? 'Saved. Alerts are on.' : 'Saved. Alerts are off.';
+  if(r.data.secret){ $('#alSecret').textContent = r.data.secret; $('#alSecretBox').classList.remove('hidden'); } else $('#alSecretBox').classList.add('hidden');
+  loadProjects();
+}
+$('#alSave').onclick = () => saveAlerts(false);
+$('#alRotate').onclick = () => saveAlerts(true);
+$('#alCopy').onclick = () => copy($('#alSecret').textContent);
+$('#alTest').onclick = async () => {
+  const p = curProject(); if(!p) return;
+  $('#alMsg').textContent = 'Sending…';
+  const r = await api(`/v1/projects/${p.id}/alerts/test`, {method:'POST'});
+  $('#alMsg').textContent = r.ok ? (r.data.delivered ? 'Test delivered ✓' : 'Your endpoint answered HTTP ' + r.data.status) : detail(r.data);
+};
+
+/* ---------- data & account ---------- */
+function loadSettings(){ const p = curProject(); if(p) $('#retDays').value = p.retention_days; }
+async function download(path, name){
+  const r = await fetch(path, {headers:{'Authorization':'Bearer '+user.token}});
+  if(!r.ok){ toast('Export failed'); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+$('#exJson').onclick = () => { const p=curProject(); if(p) download(`/v1/projects/${p.id}/export?format=json`, `hook-${p.id}.json`); };
+$('#exCsv').onclick = () => { const p=curProject(); if(p) download(`/v1/projects/${p.id}/export?format=csv`, `hook-${p.id}.csv`); };
+$('#retSave').onclick = async () => {
+  const p = curProject(); if(!p) return;
+  const r = await api(`/v1/projects/${p.id}/settings`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({retention_days:+$('#retDays').value})});
+  $('#stMsg').textContent = r.ok ? 'Retention saved.' : detail(r.data); if(r.ok) loadProjects();
+};
+$('#eraseBtn').onclick = async () => {
+  const p = curProject(); if(!p || !confirm('Permanently delete ALL recorded sessions of "' + p.name + '"?')) return;
+  const r = await api(`/v1/projects/${p.id}/sessions`, {method:'DELETE'});
+  $('#stMsg').textContent = r.ok ? `Deleted ${r.data.deleted} session(s).` : detail(r.data); loadSessions();
+};
+$('#pwSave').onclick = async () => {
+  const r = await api('/v1/auth/change-password', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({current_password:$('#pwCur').value, new_password:$('#pwNew').value})});
+  if(r.ok){ user.token = r.data.token; store.set('hook_user', JSON.stringify(user)); $('#pwCur').value=''; $('#pwNew').value=''; }
+  $('#pwMsg').textContent = r.ok ? 'Password changed. Other sessions were signed out.' : detail(r.data);
+};
 
 /* ---------- integration ---------- */
 function snippets(key){
@@ -414,7 +524,22 @@ app.add_middleware(
 )
 
 <span class="c"># Optional: extra_trap_paths=["/private-admin", "/internal/*"], extra_signatures=["sqlmap"],</span>
-<span class="c">#           trust_proxy_headers=True  (only behind a load balancer you control)</span>`,
+<span class="c">#           trust_proxy_headers=True  (REQUIRED behind Cloudflare / nginx / a load balancer),</span>
+<span class="c">#           never_quarantine=["203.0.113.0/24"], quarantine_mode="observe"  (log only, divert nobody)</span>`,
+wsgi:`<span class="c"># pip install hook-sec    (Flask / Django / any WSGI app)</span>
+<span class="k">from</span> hook_sec.wsgi <span class="k">import</span> HookWSGIMiddleware
+
+app.wsgi_app = HookWSGIMiddleware(
+    app.wsgi_app,                       <span class="c"># Django: application = HookWSGIMiddleware(application, ...)</span>
+    api_key=<span class="s">"${k}"</span>,
+    hook_cloud_endpoint=<span class="s">"${ep}"</span>,
+)`,
+edge:`<span class="c">// Cloudflare Worker — protects ANY origin, no code change in your app</span>
+<span class="c">// 1. Copy sdk/edge/cloudflare-worker.mjs from the HOOK repository into a new Worker</span>
+<span class="c">// 2. Set variables:</span>
+HOOK_API_KEY  = ${k}
+HOOK_ENDPOINT = ${ep}
+<span class="c">// 3. Add a route:  your-app.example.com/*</span>`,
 node:`<span class="c">// npm i hooksec</span>
 <span class="k">const</span> express = require(<span class="s">'express'</span>);
 <span class="k">const</span> { hookMiddleware } = require(<span class="s">'hooksec'</span>);
@@ -422,7 +547,8 @@ node:`<span class="c">// npm i hooksec</span>
 <span class="k">const</span> app = express();
 app.use(hookMiddleware({
   apiKey: process.env.HOOK_API_KEY,      <span class="c">// export HOOK_API_KEY=${k}</span>
-  <span class="c">// trustProxy: 1,   // only behind a load balancer you control</span>
+  <span class="c">// trustProxy: 1,   // REQUIRED behind Cloudflare / nginx / a load balancer</span>
+  <span class="c">// quarantineMode: 'observe',  neverQuarantine: ['203.0.113.0/24']</span>
   cloudEndpoint: <span class="s">"${ep}"</span>,
 }));
 

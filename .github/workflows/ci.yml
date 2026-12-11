@@ -1,0 +1,19 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:7-alpine
+        ports: ["6390:6379"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: actions/setup-node@v4
+        with: {node-version: "20"}
+      - run: pip install -r requirements-dev.txt
+      - run: HOOK_TEST_REDIS_URL=redis://127.0.0.1:6390/0 python -m pytest tests -q
+      - run: cd sdk/node && npm test
+      - run: cd sdk/edge && node --test worker.test.mjs

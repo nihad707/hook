@@ -18,6 +18,7 @@ class UserDB(Base):
     email: Mapped[str] = mapped_column(String(254), unique=True, index=True, nullable=False)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    token_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")   # bump = every issued token dies
 
     projects: Mapped[list["ProjectDB"]] = relationship(back_populates="user", cascade="all, delete-orphan")
 
@@ -28,6 +29,11 @@ class ProjectDB(Base):
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    alert_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    alert_secret: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    alert_kind: Mapped[str] = mapped_column(String(16), default="generic", server_default="generic")
+    alert_min_risk: Mapped[int] = mapped_column(Integer, default=70, server_default="70")
+    retention_days: Mapped[int | None] = mapped_column(Integer, nullable=True)           # None = HOOK_SESSION_RETENTION_DAYS
 
     user: Mapped[UserDB] = relationship(back_populates="projects")
     keys: Mapped[list["ProjectKeyDB"]] = relationship(back_populates="project", cascade="all, delete-orphan")
@@ -61,6 +67,9 @@ class SandboxSessionDB(Base):
     ai_thought_log: Mapped[str] = mapped_column(Text, default="")
     attack_type: Mapped[str | None] = mapped_column(String(32), nullable=True)
     tarpit_level: Mapped[int] = mapped_column(Integer, default=0)
+    risk: Mapped[int] = mapped_column(Integer, default=0, server_default="0")             # 0..100, max over the session
+    quarantined: Mapped[int] = mapped_column(Integer, default=0, server_default="0")      # requests answered in quarantine
+    reused_credential: Mapped[str | None] = mapped_column(String(64), nullable=True)      # which planted secret was replayed
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     last_seen: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=_now, nullable=True)
 

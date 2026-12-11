@@ -1,6 +1,6 @@
-# HOOK Cloud 5.1
+# HOOK Cloud 6.0
 
-Deception-as-a-service. A small SDK in your app forwards **only suspicious requests** (trap paths such as `/.env`,
+Deception-as-a-service with proof-based alerts. A small SDK in your app forwards **only suspicious requests** (trap paths such as `/.env`,
 `/.git/config`, `/actuator/env`, and known attack tools) to HOOK Cloud, which answers with a consistent fake world.
 Everyone else never touches HOOK. Every attacker session shows up in the Control Center.
 
@@ -9,8 +9,8 @@ core/      config, database, redis (circuit breaker), security, ratelimit, keys,
 models/    SQLAlchemy models + Pydantic schemas
 engine/    persona, vectors (47), world (admin panels, Jenkins, Grafana, Elasticsearch, Vault, GraphQL, ...), quarantine, credentials (leaked-secret reuse detection), routing, deception, state (Redis Lua / memory), events (write-behind)
 routers/   auth, projects, trap, views
-sdk/       python/ (hook-sec, ASGI)  ·  node/ (hooksec, Express/Connect)
-migrations/ Alembic (0001 initial, 0002 unique session per IP)
+sdk/       python/ (hook-sec: ASGI + WSGI)  ·  node/ (hooksec, Express/Connect)  ·  edge/ (Cloudflare Worker)
+migrations/ Alembic (0001 initial … 0004 token versions, alerts, risk)
 tests/     engine, API, Python SDK, SDK -> cloud end-to-end
 ```
 
@@ -36,7 +36,7 @@ columns, removes duplicate sessions and adds the unique index.
 ## Connect a site
 
 1. Control Center → create a project → copy the key (shown once).
-2. `pip install hook-sec` (FastAPI/Starlette/any ASGI) or `npm i hooksec` (Express/Connect). Snippets with your key are in the **Integration** tab.
+2. `pip install hook-sec` (ASGI: `HookSecurityMiddleware`, Flask/Django: `HookWSGIMiddleware`), `npm i hooksec` (Express/Connect) or the Cloudflare Worker in `sdk/edge/`. Snippets with your key are in the **Integration** tab.
 3. `curl -i https://your-site/.env` → a session appears in the profiler.
 
 Safety of the SDKs: fail-open (cloud problems never break your site), circuit breaker, only trapped requests are sent (never
@@ -79,3 +79,25 @@ cd sdk/node && npm test              # Node SDK
   JSON API, static stubs) - never 404, never the real app.
 * The cloud never receives request bodies or cookies; only hashes of credential headers (to notice replayed planted secrets).
 * Limits of the approach: only HTTP is simulated; private IPs inside the fake documents are dead ends by nature.
+
+
+## v6: what is new and how to run it safely
+
+**Quarantine is safe by default.** Entries are bound to (IP, User-Agent), so a visitor behind the same NAT or proxy edge is never
+diverted; they are disabled when proxy headers are present but `trust_proxy_headers` is off; a storm breaker releases everybody if
+an unusual number of quarantines appear. Start with `quarantine_mode="observe"` (Node: `quarantineMode: 'observe'`) if you want to
+watch first, and always set `never_quarantine` for your office and monitoring.
+
+**Alerts.** Control Center -> Alerts: https webhook (generic JSON signed with HMAC-SHA256, Slack, Discord). Fires at a risk threshold
+(once per attacker per 15 min) and always when a planted credential is replayed. Verify `X-Hook-Signature = sha256(HMAC(secret, timestamp + "." + body))`.
+
+**Detection, honestly.** The risk score combines signatures, browser-header consistency (a "Mozilla" client without Accept-Language
+and Sec-Fetch headers), request speed and which documents were opened. It is a heuristic. The only proof is `cred_reuse`.
+
+**Privacy.** Only trapped requests leave your server: IP, User-Agent, path, masked query, header *presence* flags, sha256 of credential
+headers. Export (JSON/CSV), erase, and per-project retention are in the Control Center and the API
+(`GET /v1/projects/{id}/export`, `DELETE /v1/projects/{id}/sessions`, `PATCH /v1/projects/{id}/settings`).
+
+**Sessions.** `POST /v1/auth/logout` and `/v1/auth/change-password` revoke all issued tokens.
+
+**Redis tests.** `redis-server --port 6390 &` then `HOOK_TEST_REDIS_URL=redis://127.0.0.1:6390/0 python -m pytest tests/test_redis.py`.

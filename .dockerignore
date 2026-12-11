@@ -7,3 +7,4 @@ tests
 sdk
 *.md
 docker-compose.yml
+.github

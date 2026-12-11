@@ -50,22 +50,25 @@ def _sign(msg: str) -> str:
     return _b64(hmac.new(_TOKEN_KEY, msg.encode(), hashlib.sha256).digest())
 
 
-def make_token(user_id: int) -> str:
-    body = f"{int(user_id)}:{int(time.time()) + settings.TOKEN_TTL}"
-    return f"v1.{_b64(body.encode())}.{_sign(body)}"
+def make_token(user_id: int, version: int = 0) -> str:
+    """v2 token: uid:expiry:token_version. Bumping users.token_version (logout, password change) kills every issued token."""
+    body = f"{int(user_id)}:{int(time.time()) + settings.TOKEN_TTL}:{int(version)}"
+    return f"v2.{_b64(body.encode())}.{_sign(body)}"
 
 
-def parse_token(token: str) -> int | None:
+def parse_token(token: str) -> tuple[int, int] | None:
+    """-> (user_id, token_version) for a correctly signed, unexpired token."""
     try:
         ver, body_b64, sig = token.split(".")
-        if ver != "v1":
+        if ver not in ("v1", "v2"):
             return None
         body = _unb64(body_b64).decode()
         if not hmac.compare_digest(sig, _sign(body)):
             return None
-        uid, exp = body.split(":")
+        parts = body.split(":")
+        uid, exp = parts[0], parts[1]
         if int(exp) < time.time():
             return None
-        return int(uid)
+        return int(uid), (int(parts[2]) if ver == "v2" and len(parts) > 2 else 0)
     except Exception:
         return None

@@ -54,6 +54,11 @@ def _write(batch: list) -> None:
                     row.agent_signature = last["ua"] or row.agent_signature or ""
                     row.current_stage = max(row.current_stage or 0, last["stage"])
                     row.attack_type = last["atype"]
+                    row.risk = max(row.risk or 0, *(e.get("risk", 0) for e in evs))
+                    row.quarantined = (row.quarantined or 0) + sum(1 for e in evs if e.get("quarantined"))
+                    reused = [e["reused"] for e in evs if e.get("reused")]
+                    if reused:
+                        row.reused_credential = str(reused[-1])[:64]
                     row.tarpit_level = last["tarpit"]
                     row.last_seen = now
                     db.commit()
@@ -89,11 +94,21 @@ def flush_events(drain: bool = False) -> None:
 
 
 def purge_old_sessions(days: int | None = None) -> int:
+    """Retention: per-project retention_days when set, HOOK_SESSION_RETENTION_DAYS for everybody else."""
+    from models import ProjectDB
     days = settings.SESSION_RETENTION_DAYS if days is None else days
-    if days <= 0:
-        return 0
-    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+    now = datetime.now(timezone.utc)
+    total = 0
     with SessionLocal() as db:
-        n = db.query(SandboxSessionDB).filter(SandboxSessionDB.last_seen < cutoff).delete(synchronize_session=False)
+        custom = db.query(ProjectDB.id, ProjectDB.retention_days).filter(ProjectDB.retention_days.isnot(None)).all()
+        for pid, rd in custom:
+            total += db.query(SandboxSessionDB).filter(
+                SandboxSessionDB.project_id == pid, SandboxSessionDB.last_seen < now - timedelta(days=int(rd))
+            ).delete(synchronize_session=False)
+        if days > 0:
+            q = db.query(SandboxSessionDB).filter(SandboxSessionDB.last_seen < now - timedelta(days=days))
+            if custom:
+                q = q.filter(SandboxSessionDB.project_id.notin_([c[0] for c in custom]))
+            total += q.delete(synchronize_session=False)
         db.commit()
-        return n
+    return total

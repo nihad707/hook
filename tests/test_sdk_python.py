@@ -311,17 +311,63 @@ class QuarantineTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_quarantine_header_is_clamped_expires_and_is_bounded(self):
         from hook_sec.quarantine import Quarantine
-        q = Quarantine(max_entries=100)
-        q.add("203.0.113.1", 10 ** 9)
-        self.assertTrue(q.active("203.0.113.1"))
-        self.assertLessEqual(q._until["203.0.113.1"] - time.monotonic(), 24 * 3600 + 1)
-        q._until["203.0.113.1"] = time.monotonic() - 1
-        self.assertFalse(q.active("203.0.113.1"))
+        q = Quarantine(max_entries=100, storm_limit=10 ** 6)
+        q.add("203.0.113.1", "ua", 10 ** 9)
+        self.assertTrue(q.active("203.0.113.1", "ua"))
+        k = q._key("203.0.113.1", "ua")
+        self.assertLessEqual(q._until[k] - time.monotonic(), 24 * 3600 + 1)
+        q._until[k] = time.monotonic() - 1
+        self.assertFalse(q.active("203.0.113.1", "ua"))
         for i in range(500):
-            q.add(f"198.51.{i // 250}.{i % 250 + 1}", 600)
+            q.add(f"198.51.{i // 250}.{i % 250 + 1}", "ua", 600)
         self.assertLessEqual(len(q), 100)
-        q.add("garbage", 600)
-        self.assertFalse(q.active("garbage"))
+        q.add("garbage", "ua", 600)
+        self.assertFalse(q.active("garbage", "ua"))
+
+    async def test_quarantine_is_bound_to_user_agent(self):
+        """A real visitor behind the same NAT / proxy edge (same IP, other User-Agent) is never diverted."""
+        from hook_sec.quarantine import Quarantine
+        q = Quarantine()
+        q.add("203.0.113.7", "sqlmap/1.7", 600)
+        self.assertTrue(q.active("203.0.113.7", "sqlmap/1.7"))
+        self.assertFalse(q.active("203.0.113.7", "Mozilla/5.0 (X11) Chrome/120"))
+
+    async def test_quarantine_storm_breaker_releases_everybody(self):
+        from hook_sec.quarantine import Quarantine
+        q = Quarantine(storm_limit=5, storm_pause=600)
+        for i in range(5):
+            self.assertTrue(q.add(f"198.51.100.{i + 1}", "ua", 600))
+        self.assertFalse(q.add("198.51.100.99", "ua", 600))         # 6th new entry inside the window -> storm
+        self.assertEqual(len(q), 0)
+        self.assertTrue(q.paused)
+        self.assertFalse(q.add("198.51.100.1", "ua", 600))
+
+    async def test_no_quarantine_behind_untrusted_proxy_and_observe_mode(self):
+        def handler(req):
+            return httpx.Response(200, text="fake", headers={"x-hook-quarantine": "600"})
+        front, _ = mock_protect(handler)
+        await front.get("/.env", headers={"x-forwarded-for": "203.0.113.50"})     # proxy header but trust_proxy_headers=False
+        self.assertEqual((await front.get("/api/users", headers={"x-forwarded-for": "203.0.113.50"})).text, "REAL APP")
+        front2, _ = mock_protect(handler, quarantine_mode="observe")
+        await front2.get("/.env")
+        self.assertEqual((await front2.get("/api/users")).text, "REAL APP")
+
+    async def test_query_secrets_are_redacted_but_hashed_for_credential_detection(self):
+        import hashlib
+        got = []
+
+        def handler(req):
+            got.append(json.loads(req.content))
+            return httpx.Response(200, text="fake")
+        front, _ = mock_protect(handler)
+        await front.get("/.env?token=s3cr3tvalue&page=2")
+        self.assertEqual(got[0]["payload_data"], "token=[redacted]&page=2")
+        self.assertIn(hashlib.sha256(b"s3cr3tvalue").hexdigest(), got[0]["cred_hashes"])
+        self.assertNotIn("s3cr3tvalue", json.dumps(got[0]))
+        self.assertEqual(set(got[0]["signals"]) , {"al", "sf", "ac", "n"})
+        front3, _ = mock_protect(handler, send_query=False)
+        await front3.get("/.env?page=2")
+        self.assertEqual(got[-1]["payload_data"], "")
 
     async def test_host_and_quarantine_flag_are_forwarded_and_no_body_or_cookie(self):
         got = []

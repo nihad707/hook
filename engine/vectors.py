@@ -82,7 +82,7 @@ class Ctx:
 
     @property
     def p(self) -> Persona:
-        return build_persona(self.st.seed)
+        return build_persona(self.st.seed, self.host)
 
     @property
     def base(self) -> str:

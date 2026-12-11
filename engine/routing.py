@@ -15,7 +15,7 @@ _SCRAPER = ("curl", "wget", "python-requests", "python-urllib", "python-httpx", 
 _LOGIN_WORDS = ("login", "signin", "wp-admin", "xmlrpc", "phpmyadmin", "/auth", "/admin")
 
 
-def classify(ua: str, path: str, method: str, st=None) -> str:
+def classify(ua: str, path: str, method: str, st=None, signals: dict | None = None) -> str:
     ua, path = (ua or "").lower(), (path or "").lower()
     if any(s in ua for s in _AI):
         return "ai_agent"
@@ -23,9 +23,12 @@ def classify(ua: str, path: str, method: str, st=None) -> str:
         return "scanner"
     if any(s in ua for s in _BRUTE) or (method.upper() == "POST" and any(w in path for w in _LOGIN_WORDS)):
         return "bruteforce"
-    if any(s in ua for s in _SCRAPER):
-        return "scraper"
-    return "probe"
+    kind = "scraper" if any(s in ua for s in _SCRAPER) else "probe"
+    if kind == "probe" and signals and "mozilla/" in ua and signals.get("al") is False and signals.get("sf") is False:
+        return "automation"        # claims to be a browser but sends none of the headers every real browser sends
+    if kind in ("probe", "scraper") and st is not None and getattr(st, "tarpit", 0) >= 2:
+        return "automation"        # machine-speed flood (>= 2 flood levels inside the window)
+    return kind
 
 
 def _r(pattern: str):
@@ -87,6 +90,7 @@ FALLBACK = {
     "bruteforce": [("login", 5)],
     "scraper": [("paged_items", 5), ("sitemap_xml", 1), ("job_poll", 1)],
     "cred_reuse": [("db_browser", 3), ("admin_users", 3), ("tokens", 2), ("app_log", 1)],
+    "automation": [("env_file", 3), ("debug_info", 2), ("paged_items", 2), ("admin_users", 1)],
     "probe": [("robots_txt", 2), ("backup_listing", 2), ("login", 1), ("debug_info", 1)],
 }
 

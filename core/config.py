@@ -75,6 +75,13 @@ class Settings:
         self.BADKEY_PER_MIN = _int("HOOK_BADKEY_PER_MIN", 30)             # invalid keys per client IP
         self.KEY_CACHE_TTL = _int("HOOK_KEY_CACHE_TTL", 60)
 
+        # alerts (webhooks)
+        self.ALERT_TIMEOUT = _int("HOOK_ALERT_TIMEOUT", 4)
+        self.ALERT_MAX_PER_HOUR = _int("HOOK_ALERT_MAX_PER_HOUR", 60)       # per project
+        self.ALERT_DEDUPE_S = _int("HOOK_ALERT_DEDUPE_S", 900)               # same attacker, same reason
+        self.ALERT_ALLOW_PRIVATE = _bool("HOOK_ALERT_ALLOW_PRIVATE", False)  # only for local testing (SSRF guard off)
+        self.ALERT_ALLOW_HTTP = _bool("HOOK_ALERT_ALLOW_HTTP", False)
+
         # data retention
         self.SESSION_RETENTION_DAYS = _int("HOOK_SESSION_RETENTION_DAYS", 30)
         self.LOG_MAX_LINES = _int("HOOK_LOG_MAX_LINES", 60)

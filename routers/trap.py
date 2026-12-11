@@ -24,7 +24,9 @@ from core.utils import clean, client_ip, normalize_ip
 from engine.credentials import find_reuse
 from engine.quarantine import clean_host, quarantine_seconds
 from engine import classify, compute_delay, deceive, persona_label, state_store
+from engine.alerts import notify as alert_notify
 from engine.events import EVENTS, flush_events
+from engine.risk import risk_score
 from models import SandboxHookPayload, SandboxSessionDB
 
 log = logging.getLogger("hook.trap")
@@ -69,8 +71,9 @@ def hook_sandbox_engine(payload: SandboxHookPayload, request: Request, backgroun
         st = state_store.touch(project_id, ip)               # one atomic step: stage++, flood window, tarpit level
         if st.is_new:
             _hydrate_from_db(st, db)
-        kind = classify(ua, path.lower(), method, st)
-        if st.atype != "cred_reuse" and (st.atype in (None, "", "probe") or kind in ("ai_agent", "scanner")):
+        kind = classify(ua, path.lower(), method, st, payload.signals)
+        if st.atype != "cred_reuse" and (st.atype in (None, "", "probe") or kind in ("ai_agent", "scanner")
+                                         or (kind == "automation" and st.atype == "scraper")):
             st.atype = kind
         reused = None
         try:
@@ -86,10 +89,15 @@ def hook_sandbox_engine(payload: SandboxHookPayload, request: Request, backgroun
         q_seconds = quarantine_seconds(vector, st.atype or "", st.stage, was_quarantined)
         state_store.save(st)                                 # atype + login-lure counters -> Redis
 
-        EVENTS.append({"pid": project_id, "ip": ip, "ua": clean(ua, 255), "path": clean(path, 120), "method": method,
+        risk = risk_score(st.atype, vector, st.stage, reused)
+        EVENTS.append({"risk": risk, "pid": project_id, "ip": ip, "ua": clean(ua, 255), "path": clean(path, 120), "method": method,
                        "stage": st.stage, "atype": st.atype, "vector": vector, "tarpit": st.tarpit,
                        "delay": delay_ms, "persona": persona_label(st.seed), "reused": reused, "quarantined": was_quarantined})
         background.add_task(flush_events)
+        background.add_task(alert_notify, project_id, {
+            "ip": ip, "type": st.atype or "probe", "risk": risk, "stage": st.stage, "method": method, "path": clean(path, 200),
+            "vector": vector, "agent": clean(ua, 200), "quarantined": was_quarantined, "reused": reused,
+            "persona": persona_label(st.seed)})
     except Exception:
         log.exception("trap engine failure - serving generic decoy")
         vector, http_status, ctype, delay_ms, q_seconds = "fallback", 200, "application/json", 120, 0

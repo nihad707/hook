@@ -13,7 +13,7 @@ import re
 
 from core.config import settings
 
-HOSTILE = frozenset({"ai_agent", "scanner", "bruteforce", "cred_reuse"})
+HOSTILE = frozenset({"ai_agent", "scanner", "bruteforce", "cred_reuse", "automation"})
 SOFT = frozenset({"pma", "robots_txt", "sitemap_xml", "backup_listing", "server_status", "login", "world_home", "world_page", "api_generic",
                   "static_stub", "job_poll", "paged_items", "fallback"})
 _HOST_RE = re.compile(r"^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?(:\d{1,5})?$")

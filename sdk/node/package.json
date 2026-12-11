@@ -1,0 +1,16 @@
+{
+  "name": "hooksec",
+  "version": "3.3.0",
+  "description": "HOOK SDK for Node.js (Express/Connect): turns suspicious requests into a deception sandbox",
+  "main": "index.js",
+  "files": ["index.js", "rules.js", "quarantine.js", "README.md"],
+  "scripts": {
+    "test": "node --test test/sdk.test.js"
+  },
+  "keywords": ["security", "honeypot", "deception", "express", "middleware", "hook"],
+  "license": "MIT",
+  "dependencies": {},
+  "engines": {
+    "node": ">=16.0.0"
+  }
+}

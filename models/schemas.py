@@ -19,6 +19,26 @@ class LoginPayload(BaseModel):
     password: str = Field(max_length=128)
 
 
+class ChangePassword(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    current_password: str = Field(max_length=128)
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+class AlertSettings(BaseModel):
+    """url = null/"" switches alerts off. kind: generic (signed JSON), slack, discord."""
+    model_config = ConfigDict(extra="ignore")
+    url: str | None = Field(default=None, max_length=500)
+    kind: str = Field(default="generic", pattern="^(generic|slack|discord)$")
+    min_risk: int = Field(default=70, ge=1, le=100)
+    rotate_secret: bool = False
+
+
+class ProjectSettings(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    retention_days: int | None = Field(default=None, ge=1, le=365)
+
+
 class ProjectCreate(BaseModel):
     model_config = ConfigDict(extra="ignore")
     name: str = Field(max_length=100)
@@ -36,6 +56,20 @@ class SandboxHookPayload(BaseModel):
     cred_hashes: list = []
     host: str = ""
     quarantined: bool = False
+    signals: dict = {}
+
+    @field_validator("signals", mode="before")
+    @classmethod
+    def _signals(cls, v):
+        """Presence flags of a few browser headers (al/sf/ac) + header count n. Anything else is dropped."""
+        if not isinstance(v, dict):
+            return {}
+        out = {k: bool(v[k]) for k in ("al", "sf", "ac") if k in v}
+        try:
+            out["n"] = max(0, min(int(v.get("n", 0)), 99))
+        except (TypeError, ValueError):
+            out["n"] = 0
+        return out
 
     @field_validator("cred_hashes", mode="before")
     @classmethod
