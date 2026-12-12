@@ -141,6 +141,25 @@ class AlertTests(unittest.TestCase):
         hit(self.key, ip="198.51.100.23")
         self.assertEqual(self.sent, [])
 
+    def test_slack_and_discord_addresses_switch_the_format_automatically(self):
+        self.assertEqual(alerts.detect_kind("https://hooks.slack.com/services/T0/B0/x", "generic"), "slack")
+        self.assertEqual(alerts.detect_kind("https://discord.com/api/webhooks/1/abc", "generic"), "discord")
+        self.assertEqual(alerts.detect_kind("https://example.org/hook", "generic"), "generic")
+        self.assertEqual(alerts.detect_kind("https://hooks.slack.com/services/T0/B0/x", "discord"), "discord")     # explicit choice stays
+        r = client.put(f"/v1/projects/{self.pid}/alerts", headers=self.h, json={"url": "https://hooks.slack.com/services/T0/B0/x", "kind": "generic"})
+        self.assertIn(r.status_code, (200, 422))                      # 422 only when the sandbox has no DNS
+        if r.status_code == 200:
+            self.assertEqual(r.json()["kind"], "slack")
+
+    def test_failed_test_delivery_reports_status_and_response(self):
+        self._enable()
+        def failing(scheme, host, ip, port, path, body, headers, timeout):
+            alerts._tls.body = "no_service"
+            return 404
+        alerts.transport = failing
+        r = client.post(f"/v1/projects/{self.pid}/alerts/test", headers=self.h).json()
+        self.assertEqual((r["delivered"], r["status"], r["response"]), (False, 404, "no_service"))
+
     def test_alert_settings_belong_to_the_owner(self):
         other, _, _ = new_user("alien")
         self.assertEqual(client.put(f"/v1/projects/{self.pid}/alerts", headers=other, json={"url": PUBLIC}).status_code, 404)

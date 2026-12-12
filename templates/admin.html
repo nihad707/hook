@@ -459,6 +459,7 @@ function showTab(t){
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.p));
 
 /* ---------- alerts ---------- */
+const hint = t => /no_service|channel_not_found|invalid_token|404|unknown webhook/i.test(t||'') ? ' — the webhook was deleted or revoked: create a new one' : /no_text|invalid_payload|Cannot send an empty/i.test(t||'') ? ' — choose Format: Slack / Discord' : /is_archived/i.test(t||'') ? ' — the channel is archived' : '';
 async function loadAlerts(){
   const p = curProject(); if(!p) return;
   const r = await api(`/v1/projects/${p.id}/alerts`);
@@ -480,7 +481,7 @@ $('#alTest').onclick = async () => {
   const p = curProject(); if(!p) return;
   $('#alMsg').textContent = 'Sending…';
   const r = await api(`/v1/projects/${p.id}/alerts/test`, {method:'POST'});
-  $('#alMsg').textContent = r.ok ? (r.data.delivered ? 'Test delivered ✓' : 'Your endpoint answered HTTP ' + r.data.status) : detail(r.data);
+  $('#alMsg').textContent = r.ok ? (r.data.delivered ? 'Test delivered ✓ — check the channel you picked when you created the webhook' : 'Your endpoint answered HTTP ' + r.data.status + (r.data.response ? ' (' + r.data.response + ')' : '') + hint(r.data.response)) : detail(r.data);
 };
 
 /* ---------- data & account ---------- */

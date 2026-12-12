@@ -97,13 +97,19 @@ def _default_transport(scheme, host, ip, port, path, body: bytes, headers: dict,
     try:
         conn.request("POST", path, body=body, headers={**headers, "Host": host if port in (80, 443) else f"{host}:{port}"})
         resp = conn.getresponse()
-        resp.read(1024)
+        _tls.body = clean(resp.read(300).decode("utf-8", "replace"), 200)
         return resp.status               # redirects are NOT followed
     finally:
         conn.close()
 
 
 transport = _default_transport
+_tls = threading.local()
+
+
+def last_response() -> str:
+    """First bytes of the webhook's last answer in this thread (e.g. Slack's 'no_service'), for the 'Send test' diagnostics."""
+    return getattr(_tls, "body", "")
 
 
 # ------------------------------------------------------------------ message building
@@ -128,7 +134,18 @@ def build_payload(kind: str, project_name: str, reason: str, s: dict) -> dict:
             "sent_at": datetime.now(timezone.utc).isoformat()}
 
 
+def detect_kind(url: str, kind: str) -> str:
+    """A Slack / Discord address with the 'generic' format is the most common setup mistake: those services reject our generic JSON."""
+    host = (urlsplit(url).hostname or "").lower()
+    if kind == "generic" and (host == "hooks.slack.com" or host.endswith(".slack.com")):
+        return "slack"
+    if kind == "generic" and host in ("discord.com", "discordapp.com", "ptb.discord.com", "canary.discord.com") and "/api/webhooks/" in url:
+        return "discord"
+    return kind
+
+
 def _send(cfg: dict, payload: dict) -> int:
+    _tls.body = ""
     scheme, host, port, path = parse_url(cfg["url"])
     ip = resolve_public(host, port)[0]
     body = json.dumps(payload, separators=(",", ":")).encode()

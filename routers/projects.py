@@ -232,7 +232,7 @@ def set_alerts(project_id: int, data: AlertSettings, uid: int = Depends(current_
             secret = alerts.new_secret()
             proj.alert_secret = secret
         proj.alert_url = url
-    proj.alert_kind, proj.alert_min_risk = data.kind, data.min_risk
+    proj.alert_kind, proj.alert_min_risk = (alerts.detect_kind(url, data.kind) if url else data.kind), data.min_risk
     db.commit()
     alerts.invalidate(proj.id)
     return _alert_view(proj, secret)
@@ -247,4 +247,5 @@ def test_alerts(project_id: int, uid: int = Depends(current_user_id), db: Sessio
         status = alerts.send_test({"url": proj.alert_url, "secret": proj.alert_secret or "", "kind": proj.alert_kind or "generic", "name": proj.name})
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Delivery failed: {str(exc)[:200]}")
-    return {"delivered": 200 <= status < 400, "status": status}
+    ok = 200 <= status < 400
+    return {"delivered": ok, "status": status, "response": "" if ok else alerts.last_response()}
