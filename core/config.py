@@ -101,6 +101,9 @@ class Settings:
         self.SMTP_USER = os.getenv("HOOK_SMTP_USER", "").strip()
         self.SMTP_PASSWORD = os.getenv("HOOK_SMTP_PASSWORD", "")
         self.SMTP_FROM = os.getenv("HOOK_SMTP_FROM", "").strip() or self.CONTACT_EMAIL
+        # HTTP mail API (works where the host blocks SMTP, e.g. Railway Hobby): "brevo" or "resend" + an API key
+        self.MAIL_API = os.getenv("HOOK_MAIL_API", "").strip().lower()
+        self.MAIL_API_KEY = os.getenv("HOOK_MAIL_API_KEY", "").strip()
         self.SMTP_SSL = _bool("HOOK_SMTP_SSL", self.SMTP_PORT == 465)
         # only effective when SMTP is configured (otherwise nobody could ever verify)
         self.REQUIRE_EMAIL_VERIFICATION = _bool("HOOK_REQUIRE_EMAIL_VERIFICATION", False)

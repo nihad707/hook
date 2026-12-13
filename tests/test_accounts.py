@@ -192,3 +192,28 @@ class LegalTests(unittest.TestCase):
             self.assertIn("default-src 'self'", client.get("/privacy").headers["content-security-policy"])
         finally:
             settings.COMPANY_NAME, settings.CONTACT_EMAIL, settings.PUBLIC_URL = old
+
+
+class MailApiTests(unittest.TestCase):
+    def test_brevo_api_payload(self):
+        import json
+        import urllib.request
+        sent = {}
+
+        class R:
+            status = 201
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+        real = urllib.request.urlopen
+        old = (settings.MAIL_API, settings.MAIL_API_KEY, settings.SMTP_FROM)
+        try:
+            urllib.request.urlopen = lambda req, timeout=0: sent.update(url=req.full_url, h=dict(req.header_items()), b=json.loads(req.data)) or R()
+            settings.MAIL_API, settings.MAIL_API_KEY, settings.SMTP_FROM = "brevo", "xkey", "hook@example.org"
+            self.assertTrue(mailer.enabled())
+            self.assertTrue(mailer.send("u@example.org", "Hi", "Body", background=False))
+        finally:
+            urllib.request.urlopen = real
+            settings.MAIL_API, settings.MAIL_API_KEY, settings.SMTP_FROM = old
+        self.assertEqual(sent["url"], "https://api.brevo.com/v3/smtp/email")
+        self.assertEqual(sent["h"]["Api-key"], "xkey")
+        self.assertEqual(sent["b"]["to"], [{"email": "u@example.org"}])
