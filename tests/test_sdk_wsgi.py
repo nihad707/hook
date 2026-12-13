@@ -91,3 +91,40 @@ class WsgiTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HeartbeatTests(unittest.TestCase):
+    def test_ping_url_and_schedule(self):
+        from hook_sec._heartbeat import Heartbeat, ping_url
+        self.assertEqual(ping_url("https://api.example.org/v1/hook/trap"), "https://api.example.org/v1/hook/ping")
+        hb = Heartbeat(True)
+        self.assertTrue(hb.due())
+        self.assertFalse(hb.due())            # not again for ~30 min
+        self.assertFalse(Heartbeat(False).due())
+
+    def test_wsgi_pings_once_in_background_and_sends_no_visitor_data(self):
+        import threading
+        import time as _t
+        seen = []
+
+        def handler(request):
+            seen.append(request)
+            return httpx.Response(200, json={"status": "ok"})
+        os.environ["HOOK_HEARTBEAT"] = "1"
+        try:
+            mw = HookWSGIMiddleware(lambda e, s: (s("200 OK", []), [b"x"])[1], api_key="hook_k", hook_cloud_endpoint="https://api.example.org/v1/hook/trap",
+                                    http_client=httpx.Client(transport=httpx.MockTransport(handler)))
+            env = {"PATH_INFO": "/", "REQUEST_METHOD": "GET", "HTTP_USER_AGENT": "Mozilla/5.0", "REMOTE_ADDR": "198.51.100.4"}
+            for _ in range(3):
+                mw(env, lambda *a: None)
+            for _ in range(50):
+                if seen:
+                    break
+                _t.sleep(0.02)
+        finally:
+            os.environ["HOOK_HEARTBEAT"] = "0"
+        self.assertEqual(len(seen), 1)
+        self.assertEqual(str(seen[0].url), "https://api.example.org/v1/hook/ping")
+        self.assertTrue(seen[0].headers["x-hook-client"].startswith("python-wsgi 1."))
+        self.assertEqual(seen[0].content, b"")
+        self.assertGreaterEqual(threading.active_count(), 1)

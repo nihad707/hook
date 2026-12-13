@@ -14,6 +14,9 @@ migrations/ Alembic (0001 initial … 0004 token versions, alerts, risk)
 tests/     engine, API, Python SDK, SDK -> cloud end-to-end
 ```
 
+## Documentation
+See [`docs/`](docs/README.md): quickstart, runbook (backups, key rotation, incidents), integrations, data handling.
+
 ## Deploy
 
 **Railway:** New project → GitHub repo (Dockerfile + `railway.json` are picked up) → add PostgreSQL and Redis → variables:

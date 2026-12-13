@@ -1,0 +1,20 @@
+name: publish-node
+# Tag a release as node-v3.4.0 to publish with npm provenance. Needs the repository secret NPM_TOKEN (automation token).
+on:
+  push:
+    tags: ["node-v*"]
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 20, registry-url: "https://registry.npmjs.org"}
+      - name: Version must match the tag
+        run: test "node-v$(node -p "require('./sdk/node/package.json').version")" = "${GITHUB_REF_NAME}"
+      - run: cd sdk/node && npm test
+      - run: cd sdk/node && npm publish --provenance --access public
+        env: {NODE_AUTH_TOKEN: "${{ secrets.NPM_TOKEN }}"}

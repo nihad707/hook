@@ -1,0 +1,6 @@
+line-length = 140
+target-version = "py312"
+exclude = ["sdk/node", "sdk/edge", "migrations"]
+[lint]
+select = ["E9", "F", "B006", "S102", "S307"]
+ignore = ["F401"]

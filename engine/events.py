@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 
 from sqlalchemy.exc import IntegrityError
 
+from core import metrics
 from core.config import settings
 from core.database import SessionLocal
 from models import SandboxSessionDB
@@ -67,6 +68,7 @@ def _write(batch: list) -> None:
                     db.rollback()
                 except Exception:
                     db.rollback()
+                    metrics.inc("hook_event_write_failures_total")
                     log.exception("session write failed (project=%s ip=%s)", pid, ip)
                     break
 

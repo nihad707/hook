@@ -17,7 +17,8 @@ from engine.state import AttackState, make_seed  # noqa: E402
 
 DOORS = ["/.env", "/admin/dashboard", "/phpmyadmin/", "/jenkins/", "/grafana/", "/_cat/indices", "/v1/sys/health", "/v1/agent/self",
          "/graphql", "/wp-json/", "/api/v4/projects", "/s3/", "/.bash_history", "/terraform.tfstate", "/_all_dbs", "/telescope/requests",
-         "/actuator/httptrace", "/kibana/", "/api/datasources", "/sftp-config.json", "/.gitlab-ci.yml", "/manager/html"]
+         "/actuator/httptrace", "/kibana/", "/api/datasources", "/sftp-config.json", "/.gitlab-ci.yml", "/manager/html",
+         "/api/v2/internal/mcp", "/.well-known/mcp.json", "/.well-known/agent.json", "/.well-known/ai-plugin.json"]
 
 
 def state(ip="198.51.100.9", stage=1, tarpit=0):
@@ -32,6 +33,18 @@ def ask(st, path, query="", method="GET", quarantined=False):
 
 
 _LINK = re.compile(r"""(?:href="|"next[_a-z]*": ?"|"redirect": ?"|"poll_url": ?"|"url": ?"|_next": ?")(/[^"\s<>]*)""")
+
+
+class AgentTrapTests(unittest.TestCase):
+    def test_mcp_card_plants_the_persona_token_and_stays_in_the_world(self):
+        st = state()
+        name, code, _, text = ask(st, "/api/v2/internal/mcp")
+        self.assertEqual((name, code), ("mcp_server", 200))
+        card = json.loads(text)
+        self.assertEqual(card["auth"]["token"], build_persona(st.seed, "shop.example.org").api_token)
+        self.assertTrue(all(u.startswith("https://shop.example.org/") for u in card["resources"]))
+        self.assertEqual(ask(st, "/api/v2/internal/mcp", method="POST")[0], "mcp_server")
+        self.assertEqual(ask(st, "/.well-known/agent.json")[0], "agent_card")
 
 
 class WorldTests(unittest.TestCase):
@@ -137,7 +150,7 @@ class WorldTests(unittest.TestCase):
         self.assertIn("shop.example.org", ask(st, "/.env", quarantined=True)[3])        # links stay on the customer's own host
 
     def test_quarantine_decision(self):
-        st = state()
+        state()
         self.assertGreater(quarantine_seconds("env_file", "probe", 1, False), 0)
         self.assertEqual(quarantine_seconds("robots_txt", "probe", 1, False), 0)
         self.assertEqual(quarantine_seconds("login", "probe", 1, False), 0)

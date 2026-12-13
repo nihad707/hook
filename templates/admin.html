@@ -178,7 +178,16 @@ pre.code .c{color:var(--mu2)} pre.code .k{color:var(--g)} pre.code .s{color:#ffd
       <div class="field"><label for="password">Password</label><input type="password" id="password" placeholder="••••••••" autocomplete="current-password" required><button type="button" class="eye" id="eye">SHOW</button></div>
       <button class="btn primary" style="width:100%;padding:13px" id="authSubmit" type="submit">Login →</button>
       <p class="err" id="err"></p>
+      <p class="note" style="margin-top:10px"><a href="#" id="forgotLink">Forgot password?</a></p>
+      <div id="captchaBox" class="hidden" style="margin-top:10px"></div>
     </form>
+    <form id="resetForm" class="hidden" autocomplete="off">
+      <h3 style="margin:0 0 10px">Choose a new password</h3>
+      <div class="field"><input type="password" id="resetPw" placeholder="New password (min. 8 characters)" autocomplete="new-password" required minlength="8"></div>
+      <button class="btn primary" style="width:100%;padding:13px" type="submit">Set password →</button>
+      <p class="err" id="resetMsg"></p>
+    </form>
+    <p class="note"><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
   </div>
 </main>
 
@@ -266,6 +275,13 @@ pre.code .c{color:var(--mu2)} pre.code .k{color:var(--g)} pre.code .s{color:#ffd
             <div class="sec"><h4>Retention</h4>
               <p class="note">Sessions older than this are deleted automatically.</p>
               <div class="kv"><input id="retDays" type="number" min="1" max="365" style="max-width:120px"> days <button class="btn" id="retSave">Save</button></div></div>
+            <div class="sec"><h4>Alert e-mail</h4>
+              <p class="note">Also get an e-mail for high-risk events (needs SMTP configured on this installation). Empty = off.</p>
+              <div class="kv"><input id="alMail" type="email" placeholder="security@company.com" style="max-width:260px"> <button class="btn" id="alMailSave">Save</button></div></div>
+            <div class="sec"><h4>Blocklist feed</h4>
+              <p class="note">Attackers with risk ≥ 85 in the last 7 days, for your firewall / WAF / fail2ban. Uses a read-only token that can do nothing else. Shared addresses (NAT, VPN) can hide innocent users: review before enforcing.</p>
+              <div class="kv"><button class="btn" id="rtMake">Create read token</button><button class="btn" id="rtDel">Revoke</button></div>
+              <pre class="code hidden" id="rtBox" style="margin-top:8px"></pre><p class="note" id="rtMsg"></p></div>
             <div class="sec"><h4>Erase data</h4>
               <p class="note">Permanently deletes every recorded session (attacker IPs, agents, logs) of this project.</p>
               <button class="btn danger" id="eraseBtn">🗑 Erase all sessions</button></div>
@@ -287,6 +303,7 @@ pre.code .c{color:var(--mu2)} pre.code .k{color:var(--g)} pre.code .s{color:#ffd
             <div class="kv"><span class="mono" style="font-size:12px;color:var(--mu)">Endpoint</span><code id="epCode"></code><button class="btn sm" id="copyEp">Copy</button></div>
             <div class="kv"><span class="mono" style="font-size:12px;color:var(--mu)">API key</span><code id="keyShown">—</code></div>
             <p class="note" id="keyNote"></p>
+            <p class="note" id="sdkStatus"></p>
             <label>Install the SDK</label>
             <div class="kv"><code>pip install hook-sec</code><code>npm i hooksec</code></div>
             <p class="note">1. Install the SDK &nbsp;2. Paste the snippet with your key &nbsp;3. Deploy &nbsp;4. Open the <b>Verify</b> tab and probe your app — a session shows up in the profiler.</p>
@@ -294,7 +311,7 @@ pre.code .c{color:var(--mu2)} pre.code .k{color:var(--g)} pre.code .s{color:#ffd
           </div>
           <div>
             <div class="codehead" id="snipTabs">
-              <button class="chipb on" data-s="py">Python</button><button class="chipb" data-s="node">Node</button><button class="chipb" data-s="wsgi">Flask/Django</button><button class="chipb" data-s="edge">Cloudflare</button><button class="chipb" data-s="env">.env</button><button class="chipb" data-s="verify">Verify</button>
+              <button class="chipb on" data-s="py">Python</button><button class="chipb" data-s="node">Node</button><button class="chipb" data-s="wsgi">Flask/Django</button><button class="chipb" data-s="edge">Cloudflare</button><button class="chipb" data-s="next">Next.js</button><button class="chipb" data-s="env">.env</button><button class="chipb" data-s="verify">Verify</button>
               <span class="sp"></span><button class="btn sm" id="copySnip">Copy</button>
             </div>
             <pre class="code" id="snip"></pre>
@@ -350,8 +367,9 @@ $('#authForm').onsubmit = async e => {
   $('#authSubmit').disabled = true;
   try{
     if(mode==='register'){
-      const r = await api('/v1/auth/register', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email,password})});
+      const r = await api('/v1/auth/register', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email,password,captcha:captchaToken})});
       if(!r.ok){ $('#err').textContent = detail(r.data); return; }
+      if(r.data.verify_email){ $('#err').textContent = 'Account created. Open the confirmation link we e-mailed you, then log in.'; setMode('login'); return; }
       await doLogin(email,password);           // register → logged in right away
     } else await doLogin(email,password);
   } finally { $('#authSubmit').disabled = false; }
@@ -485,7 +503,19 @@ $('#alTest').onclick = async () => {
 };
 
 /* ---------- data & account ---------- */
-function loadSettings(){ const p = curProject(); if(p) $('#retDays').value = p.retention_days; }
+async function loadSettings(){
+  const p = curProject(); if(!p) return; $('#retDays').value = p.retention_days;
+  const r = await api(`/v1/projects/${p.id}/integration`);
+  if(r.ok){ $('#alMail').value = r.data.alert_email || ''; $('#rtMsg').textContent = r.data.has_read_token ? 'A read token exists (shown only when created).' : 'No read token yet.'; }
+}
+$('#alMailSave').onclick = async () => { const p=curProject(); if(!p) return;
+  const r = await api(`/v1/projects/${p.id}/settings`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({alert_email:$('#alMail').value.trim()})});
+  $('#stMsg').textContent = r.ok ? (r.data.alert_email ? 'Alert e-mail saved.' : 'Alert e-mail removed.') : detail(r.data); };
+$('#rtMake').onclick = async () => { const p=curProject(); if(!p) return;
+  const r = await api(`/v1/projects/${p.id}/read-token`, {method:'POST'}); if(!r.ok){ $('#rtMsg').textContent = detail(r.data); return; }
+  const url = location.origin + `/v1/projects/${p.id}/blocklist?min_risk=85&format=nginx`;
+  $('#rtBox').textContent = `# Shown once. Keep it secret.\nTOKEN=${r.data.read_token}\ncurl -H "Authorization: Bearer $TOKEN" "${url}"\n# formats: txt | json | nginx | iptables | cloudflare`; $('#rtBox').classList.remove('hidden'); $('#rtMsg').textContent = ''; };
+$('#rtDel').onclick = async () => { const p=curProject(); if(!p) return; await api(`/v1/projects/${p.id}/read-token`, {method:'DELETE'}); $('#rtBox').classList.add('hidden'); $('#rtMsg').textContent = 'Read token revoked.'; };
 async function download(path, name){
   const r = await fetch(path, {headers:{'Authorization':'Bearer '+user.token}});
   if(!r.ok){ toast('Export failed'); return; }
@@ -554,6 +584,14 @@ app.use(hookMiddleware({
 }));
 
 app.listen(3000);`,
+next:`<span class="c">// Next.js / Vercel: copy sdk/edge/hook-edge-core.mjs + nextjs-middleware.mjs next to middleware.js</span>
+<span class="k">import</span> { hookMiddleware } <span class="k">from</span> <span class="s">'./nextjs-middleware.mjs'</span>;
+<span class="k">export const</span> middleware = hookMiddleware();
+<span class="k">export const</span> config = { matcher: [<span class="s">'/((?!_next/static|_next/image|favicon.ico).*)'</span>] };
+
+<span class="c">// env:</span>
+HOOK_API_KEY  = ${k}
+HOOK_ENDPOINT = ${ep}`,
 env:`<span class="c"># .env — keep secrets out of source control</span>
 HOOK_API_KEY=${k}
 HOOK_ENDPOINT=${ep}
@@ -578,15 +616,48 @@ function renderIntegration(){
   $('#keyNote').innerHTML = !p ? 'Select or create a project to get its key.' : full ? 'Snippets use the key created in this session.' : 'Full keys are shown only once, at creation (stored hashed). Replace the placeholder with your saved key — or create a new project to get a fresh one.';
   $('#snip').innerHTML = snippets(key)[snipTab];
   document.querySelectorAll('#snipTabs .chipb').forEach(b=>b.classList.toggle('on', b.dataset.s===snipTab));
+  if(p) api(`/v1/projects/${p.id}/integration`).then(r => { if(r.ok) $('#sdkStatus').innerHTML = r.data.sdk_connected ? '🟢 <b>SDK connected</b> (' + esc(r.data.sdk||'SDK') + ', last seen ' + esc(String(r.data.last_seen||'').slice(0,16).replace('T',' ')) + ' UTC)' : '⚪ SDK has not checked in yet. Deploy the snippet and make one request to your app.'; });
 }
 document.querySelectorAll('#snipTabs .chipb').forEach(b=>b.onclick=()=>{ snipTab=b.dataset.s; renderIntegration(); });
 $('#copySnip').onclick = () => copy($('#snip').textContent);
 $('#copyEp').onclick = () => copy(ENDPOINT);
 
+/* ---------- password reset / e-mail verification / captcha ---------- */
+let captchaToken = null;
+(async function authConfig(){
+  try{
+    const c = await (await fetch('/v1/auth/config')).json();
+    if(c.turnstile_sitekey){
+      window.onTurnstile = t => { captchaToken = t; };
+      const sc = document.createElement('script'); sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js'; sc.async = true; document.head.appendChild(sc);
+      const box = $('#captchaBox'); box.innerHTML = '<div class="cf-turnstile" data-callback="onTurnstile"></div>'; box.firstChild.dataset.sitekey = c.turnstile_sitekey;
+    }
+    if(!c.email_enabled) $('#forgotLink').parentElement.innerHTML = 'Forgot your password? Ask the administrator of this installation.';
+  }catch{}
+})();
+$('#forgotLink') && ($('#forgotLink').onclick = async e => {
+  e.preventDefault(); const email = $('#email').value.trim();
+  if(!email){ $('#err').textContent = 'Enter your e-mail above first.'; return; }
+  const r = await api('/v1/auth/forgot', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email})});
+  $('#err').textContent = r.ok ? 'If that address has an account, a reset link is on its way.' : detail(r.data);
+});
+function handleLinkHash(){
+  const m = location.hash.match(/^#(reset|verify)=([\w.\-]+)$/); if(!m) return false;
+  const kind = m[1], token = m[2]; history.replaceState(null,'',location.pathname);   // token never stays in the address bar
+  if(kind==='reset'){ $('#authForm').classList.add('hidden'); $('#resetForm').classList.remove('hidden');
+    $('#resetForm').onsubmit = async e => { e.preventDefault();
+      const r = await api('/v1/auth/reset', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({token, new_password:$('#resetPw').value})});
+      if(r.ok){ $('#resetForm').classList.add('hidden'); $('#authForm').classList.remove('hidden'); $('#err').textContent = 'Password changed. Log in with the new one.'; }
+      else $('#resetMsg').textContent = detail(r.data); }; }
+  else api('/v1/auth/verify', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({token})}).then(r => { $('#err').textContent = r.ok ? 'E-mail confirmed. You can log in now.' : detail(r.data); });
+  return true;
+}
+
 /* ---------- boot ---------- */
 (function boot(){
   try{ localStorage.removeItem('hook_user') }catch{}   // tokens used to live here; sessionStorage is safer
   if(location.hash === '#register') setMode('register');
+  handleLinkHash();
   let saved = null; try{ saved = JSON.parse(store.get('hook_user')||'null') }catch{}
   if(saved && saved.user_id){ user = saved; enterApp(); }
 })();

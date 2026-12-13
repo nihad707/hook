@@ -17,6 +17,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, 
 from fastapi.responses import JSONResponse, Response
 from sqlalchemy.orm import Session
 
+from core import metrics
 from core.database import get_db
 from core.keys import resolve_project
 from core.ratelimit import bad_key_attempts, trap_rate
@@ -55,6 +56,7 @@ def hook_sandbox_engine(payload: SandboxHookPayload, request: Request, backgroun
     if bad_key_attempts.blocked(caller):
         raise HTTPException(status_code=429, detail="Too many invalid API keys")
     project_id = resolve_project(db, authorization[7:].strip())
+    db.close()                                               # give the connection back now: the hot path needs none (key cache)
     if project_id is None:
         bad_key_attempts.hit(caller)
         raise HTTPException(status_code=403, detail="Invalid HOOK API key")
@@ -71,6 +73,7 @@ def hook_sandbox_engine(payload: SandboxHookPayload, request: Request, backgroun
         st = state_store.touch(project_id, ip)               # one atomic step: stage++, flood window, tarpit level
         if st.is_new:
             _hydrate_from_db(st, db)
+            db.close()
         kind = classify(ua, path.lower(), method, st, payload.signals)
         if st.atype != "cred_reuse" and (st.atype in (None, "", "probe") or kind in ("ai_agent", "scanner")
                                          or (kind == "automation" and st.atype == "scraper")):
@@ -90,6 +93,9 @@ def hook_sandbox_engine(payload: SandboxHookPayload, request: Request, backgroun
         state_store.save(st)                                 # atype + login-lure counters -> Redis
 
         risk = risk_score(st.atype, vector, st.stage, reused)
+        metrics.inc("hook_trap_requests_total", type=st.atype or "probe", vector=vector)
+        if q_seconds:
+            metrics.inc("hook_quarantine_orders_total")
         EVENTS.append({"risk": risk, "pid": project_id, "ip": ip, "ua": clean(ua, 255), "path": clean(path, 120), "method": method,
                        "stage": st.stage, "atype": st.atype, "vector": vector, "tarpit": st.tarpit,
                        "delay": delay_ms, "persona": persona_label(st.seed), "reused": reused, "quarantined": was_quarantined})
@@ -100,6 +106,7 @@ def hook_sandbox_engine(payload: SandboxHookPayload, request: Request, backgroun
             "persona": persona_label(st.seed)})
     except Exception:
         log.exception("trap engine failure - serving generic decoy")
+        metrics.inc("hook_trap_engine_errors_total")
         vector, http_status, ctype, delay_ms, q_seconds = "fallback", 200, "application/json", 120, 0
         body = {"data": [], "page": 1, "has_more": True, "next": "?page=2"}
 

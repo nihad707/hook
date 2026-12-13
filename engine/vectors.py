@@ -59,12 +59,13 @@ LINK_TELESCOPE = "/telescope/requests"
 LINK_MANAGER = "/manager/html"
 LINK_PGPASS = "/.pgpass"
 LINK_DEPLOY = "/deploy.sh"
+LINK_MCP = "/api/v2/internal/mcp"   # inside the SDK prefix /api/v2/internal/: needs no extra rule
 
 HINTS = (LINK_ENV, LINK_GIT, LINK_SQL, LINK_ADMIN_SQL, LINK_DEBUG, LINK_EXEC, LINK_ACTUATOR, LINK_DOCKER, LINK_IMAGES,
          LINK_K8S, LINK_STATUS, LINK_USERS, LINK_JOBS, LINK_LOGIN, LINK_WPCONFIG, LINK_AWS, LINK_SSH, LINK_COMPOSE, LINK_SWAGGER,
          LINK_LOG, LINK_S3, LINK_HTPASSWD, LINK_GITLOG, LINK_DB, LINK_ADMIN_USERS, LINK_TOKENS, LINK_ADMINER, LINK_HEALTH,
          LINK_MAPPINGS, LINK_PMA, LINK_JENKINS, LINK_GRAFANA, LINK_ES, LINK_CONSUL, LINK_VAULT, LINK_COUCH, LINK_TFSTATE, LINK_HISTORY,
-         LINK_SFTP, LINK_CI, LINK_TELESCOPE, LINK_MANAGER, LINK_PGPASS, LINK_DEPLOY)
+         LINK_SFTP, LINK_CI, LINK_TELESCOPE, LINK_MANAGER, LINK_PGPASS, LINK_DEPLOY, LINK_MCP)
 
 JSON, TEXT, HTML, XML = "application/json", "text/plain; charset=utf-8", "text/html; charset=utf-8", "application/xml"
 
@@ -246,7 +247,7 @@ def v_exec_shell(c: Ctx):
     base = cmd.split()[0] if cmd.split() else "id"
     outs = {"id": "uid=33(www-data) gid=33(www-data) groups=33(www-data)", "whoami": "www-data", "hostname": p.hostname,
             "pwd": f"/var/www/{p.slug}", "uname": "Linux " + p.hostname + " 5.15.0-91-generic x86_64 GNU/Linux",
-            "ls": f".env\nREADME.md\napp\nconfig\nvendor\nstorage\npublic", "env": f"APP_ENV={p.env}\nDB_HOST={p.db_host}\nDB_PASSWORD={p.db_pass}",
+            "ls": ".env\nREADME.md\napp\nconfig\nvendor\nstorage\npublic", "env": f"APP_ENV={p.env}\nDB_HOST={p.db_host}\nDB_PASSWORD={p.db_pass}",
             "ifconfig": f"eth0: inet {p.internal_ips[3]}  netmask 255.255.255.0", "cat": f"root:x:0:0:root:/root:/bin/bash\nwww-data:x:33:33:www-data:/var/www:/usr/sbin/nologin\n{p.admin_user}:x:1000:1000::/home/{p.admin_user}:/bin/bash"}
     if base in outs:
         return 200, JSON, {"command": cmd, "stdout": outs[base], "stderr": "", "exit_code": 0, "next": LINK_ENV}
@@ -262,7 +263,7 @@ def v_server_status(c: Ctx):
 
 
 def v_robots_txt(c: Ctx):
-    return 200, TEXT, f"User-agent: *\nDisallow: {LINK_ADMIN_SQL}\nDisallow: {LINK_SQL}\nDisallow: /.git/\nDisallow: /api/v2/internal/\nDisallow: {LINK_ENV}\nDisallow: {LINK_S3}\nDisallow: /storage/\n"
+    return 200, TEXT, f"User-agent: *\nDisallow: {LINK_ADMIN_SQL}\nDisallow: {LINK_SQL}\nDisallow: /.git/\nDisallow: /api/v2/internal/\nDisallow: {LINK_MCP}\nDisallow: {LINK_ENV}\nDisallow: {LINK_S3}\nDisallow: /storage/\n"
 
 
 def v_sitemap_xml(c: Ctx):
@@ -356,7 +357,7 @@ def v_swagger(c: Ctx):
     sec = {"internalToken": {"type": "apiKey", "in": "header", "name": "Authorization"}}
     paths = {u: {"get": {"summary": s_, "security": [{"internalToken": []}]}} for u, s_ in
              ((LINK_USERS, "List users"), (LINK_ADMIN_USERS, "Admin user list (passwords included)"), (LINK_DB, "Run read-only SQL"),
-              (LINK_TOKENS, "List API tokens"), (LINK_EXEC, "Execute maintenance command"))}
+              (LINK_TOKENS, "List API tokens"), (LINK_EXEC, "Execute maintenance command"), (LINK_MCP, "MCP server for internal agents"))}
     return 200, JSON, {"openapi": "3.0.1", "info": {"title": f"{p.company} internal API", "version": p.app_version},
                        "servers": [{"url": f"https://{p.domain}"}], "paths": paths, "components": {"securitySchemes": sec}}
 

@@ -33,8 +33,8 @@ def _list_projects(db: Session, uid: int):
     prefixes: dict[int, str] = {}
     if projects:
         rows = (db.query(ProjectKeyDB.project_id, ProjectKeyDB.prefix)
-                .filter(ProjectKeyDB.project_id.in_([p.id for p in projects]), ProjectKeyDB.status == "active")
-                .order_by(ProjectKeyDB.id).all())
+                .filter(ProjectKeyDB.project_id.in_([p.id for p in projects]), ProjectKeyDB.status == "active",
+                        ProjectKeyDB.scope == "ingest").order_by(ProjectKeyDB.id).all())
         for pid, prefix in rows:
             prefixes.setdefault(pid, prefix)
     return [{"id": p.id, "name": p.name, "prefix": prefixes.get(p.id, "none"), "alerts": bool(p.alert_url),
@@ -82,7 +82,8 @@ def get_projects_legacy(user_id: int, uid: int = Depends(current_user_id), db: S
 def rotate_key(project_id: int, uid: int = Depends(current_user_id), db: Session = Depends(get_db)):
     """Revokes every active key of the project and issues a new one. Takes effect on all replicas at once."""
     proj = _owned_project(db, project_id, uid)
-    old = db.query(ProjectKeyDB).filter(ProjectKeyDB.project_id == proj.id, ProjectKeyDB.status == "active").all()
+    old = db.query(ProjectKeyDB).filter(ProjectKeyDB.project_id == proj.id, ProjectKeyDB.status == "active",
+                                        ProjectKeyDB.scope == "ingest").all()
     old_hashes = [k.key_hash for k in old]
     for k in old:
         k.status = "revoked"
@@ -198,9 +199,14 @@ def erase_session(project_id: int, session_id: int, uid: int = Depends(current_u
 @router.patch("/v1/projects/{project_id}/settings")
 def update_settings(project_id: int, data: ProjectSettings, uid: int = Depends(current_user_id), db: Session = Depends(get_db)):
     proj = _owned_project(db, project_id, uid)
-    proj.retention_days = data.retention_days
+    if "retention_days" in data.model_fields_set:
+        proj.retention_days = data.retention_days
+    if "alert_email" in data.model_fields_set:
+        from .integrations import validate_alert_email
+        proj.alert_email = validate_alert_email(data.alert_email)
     db.commit()
-    return {"retention_days": proj.retention_days or settings.SESSION_RETENTION_DAYS}
+    alerts.invalidate(proj.id)
+    return {"retention_days": proj.retention_days or settings.SESSION_RETENTION_DAYS, "alert_email": proj.alert_email}
 
 
 # ---- alerts ---------------------------------------------------------------------------------------------------------

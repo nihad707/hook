@@ -80,7 +80,8 @@ def resolve_project(db: Session, raw: str) -> int | None:
     cached = _cache_get(h)
     if cached is not None:
         return cached or None
-    row = db.query(ProjectKeyDB.project_id).filter(ProjectKeyDB.key_hash == h, ProjectKeyDB.status == "active").first()
+    row = db.query(ProjectKeyDB.project_id).filter(ProjectKeyDB.key_hash == h, ProjectKeyDB.status == "active",
+                                                                   ProjectKeyDB.scope == "ingest").first()
     pid = int(row[0]) if row else 0
     _cache_set(h, pid)
     return pid or None

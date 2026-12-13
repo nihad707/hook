@@ -28,7 +28,7 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(list(py.PREFIXES), n["p"])
         self.assertEqual(list(py.SIGNATURES), n["s"])
         self.assertEqual(list(py.SUFFIXES), n["x"])
-        src = open(os.path.join(ROOT, "sdk", "edge", "cloudflare-worker.mjs"), encoding="utf-8").read()
+        src = open(os.path.join(ROOT, "sdk", "edge", "hook-edge-core.mjs"), encoding="utf-8").read()
         lit = lambda name: re.findall(r"'([^']*)'", re.search(r"const %s = (?:new Set\()?\[([\s\S]*?)\]" % name, src).group(1))
         self.assertEqual(sorted(lit("EXACT_PATHS")), n["e"])
         self.assertEqual(lit("PREFIXES"), n["p"])

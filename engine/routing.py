@@ -37,6 +37,8 @@ def _r(pattern: str):
 
 # first match wins; matched against the lower-cased path without query string
 ROUTES = [
+    (_r(r"^/api/v2/internal/mcp(/|$)|^/\.well-known/(mcp(\.json)?|mcp/.*)$"), "mcp_server"),
+    (_r(r"^/\.well-known/(agent(-card)?\.json|ai-plugin\.json)$"), "agent_card"),
     (_r(r"^/\.env"), "env_file"),
     (_r(r"^/\.git/logs/"), "git_log"),
     (_r(r"^/\.aws/credentials"), "aws_credentials"),

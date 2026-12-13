@@ -1,11 +1,14 @@
 """Landing page, Control Center shell, static assets and health probes."""
 from __future__ import annotations
 
-from fastapi import APIRouter
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+import hmac
+
+from fastapi import APIRouter, Header
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
 from sqlalchemy import text
 
-from core.config import BASE_DIR
+from core import metrics
+from core.config import BASE_DIR, settings
 from core.database import engine as db_engine
 from core.redis_client import mode as redis_mode
 
@@ -58,3 +61,18 @@ def readyz():
     except Exception:
         return JSONResponse(status_code=503, content={"status": "db_unavailable"})
     return {"status": "ok", "state_backend": redis_mode()}
+
+
+@router.get("/metrics", include_in_schema=False)
+def prometheus_metrics(authorization: str | None = Header(default=None)):
+    """Off (404) unless HOOK_METRICS_TOKEN is set; then needs 'Authorization: Bearer <token>'."""
+    tok = settings.METRICS_TOKEN
+    if not tok:
+        return PlainTextResponse("not found", status_code=404)
+    given = (authorization or "")[7:] if (authorization or "").lower().startswith("bearer ") else ""
+    if not hmac.compare_digest(given.encode(), tok.encode()):
+        return PlainTextResponse("unauthorized", status_code=401, headers={"WWW-Authenticate": "Bearer"})
+    from engine.events import EVENTS
+    return PlainTextResponse(metrics.render({"hook_event_queue_length": len(EVENTS),
+                                             "hook_redis_enabled": 0 if redis_mode() == "memory" else 1}),
+                             media_type="text/plain; version=0.0.4")

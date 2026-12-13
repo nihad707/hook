@@ -11,6 +11,23 @@ class RegisterPayload(BaseModel):
     model_config = ConfigDict(extra="ignore")
     email: str = Field(max_length=254)
     password: str = Field(min_length=8, max_length=128)
+    captcha: str | None = Field(default=None, max_length=2048)      # Cloudflare Turnstile response, when enabled
+
+
+class EmailPayload(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    email: str = Field(max_length=254)
+
+
+class TokenPayload(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    token: str = Field(max_length=1024)
+
+
+class ResetPayload(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    token: str = Field(max_length=1024)
+    new_password: str = Field(min_length=8, max_length=128)
 
 
 class LoginPayload(BaseModel):
@@ -36,6 +53,7 @@ class AlertSettings(BaseModel):
 
 class ProjectSettings(BaseModel):
     model_config = ConfigDict(extra="ignore")
+    alert_email: str | None = Field(default=None, max_length=254)     # "" = off
     retention_days: int | None = Field(default=None, ge=1, le=365)
 
 

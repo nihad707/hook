@@ -21,6 +21,7 @@ import time
 from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
+from core import mailer, metrics
 from core.config import settings
 from core.database import SessionLocal
 from core.ratelimit import Limiter
@@ -172,9 +173,9 @@ def _config(project_id: int) -> dict | None:
     try:
         with SessionLocal() as db:
             p = db.get(ProjectDB, project_id)
-            if p is not None and p.alert_url:
+            if p is not None and (p.alert_url or p.alert_email):
                 cfg = {"url": p.alert_url, "secret": p.alert_secret or "", "kind": p.alert_kind or "generic",
-                       "min_risk": int(p.alert_min_risk or 70), "name": p.name}
+                       "min_risk": int(p.alert_min_risk or 70), "name": p.name, "email": p.alert_email}
     except Exception:
         log.exception("alert config lookup failed")
         return None
@@ -183,6 +184,17 @@ def _config(project_id: int) -> dict | None:
             _cache.clear()
         _cache[project_id] = (now + _CACHE_TTL, cfg)
     return cfg
+
+
+def _send_email(cfg: dict, reason: str, s: dict) -> bool:
+    what = "an attacker used a planted credential" if reason == "cred_reuse" else "a hostile client hit your trap"
+    body = (f"HOOK alert for project {clean(cfg['name'], 80)}\n\n{what}.\n\n"
+            f"Address:  {clean(s['ip'], 64)}\nType:     {clean(s['type'], 24)}\nRisk:     {s['risk']}/100\n"
+            f"Request:  {clean(s['method'], 10)} {clean(s['path'], 200)}\nAgent:    {clean(s.get('agent') or '', 120)}\n\n"
+            "Nothing real was exposed: the client was served a fake world.\n")
+    ok = mailer.send(cfg["email"], f"[HOOK] risk {s['risk']}: {clean(s['ip'], 64)} on {clean(cfg['name'], 40)}", body)
+    metrics.inc("hook_alerts_total", result="email_sent" if ok else "failed")
+    return ok
 
 
 # ------------------------------------------------------------------ public API
@@ -202,11 +214,18 @@ def notify(project_id: int, s: dict) -> bool:
             return False
         if alert_project.incr(str(project_id)) > alert_project.limit:
             return False
-        status = _send(cfg, build_payload(cfg["kind"], cfg["name"], reason, s))
-        if status >= 400:
-            log.warning("alert webhook of project %s answered HTTP %s", project_id, status)
-        return 200 <= status < 400
+        delivered = False
+        if cfg.get("email") and mailer.enabled():
+            delivered = _send_email(cfg, reason, s) or delivered
+        if cfg.get("url"):
+            status = _send(cfg, build_payload(cfg["kind"], cfg["name"], reason, s))
+            metrics.inc("hook_alerts_total", result="sent" if 200 <= status < 400 else "failed")
+            if status >= 400:
+                log.warning("alert webhook of project %s answered HTTP %s", project_id, status)
+            delivered = (200 <= status < 400) or delivered
+        return delivered
     except Exception as exc:
+        metrics.inc("hook_alerts_total", result="failed")
         log.warning("alert delivery failed for project %s: %s", project_id, exc)
         return False
 

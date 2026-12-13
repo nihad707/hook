@@ -46,6 +46,8 @@ class Settings:
         elif self.is_production and len(key) < 32:
             raise RuntimeError("HOOK_SECRET_KEY must be at least 32 characters")
         self.SECRET_KEY = key
+        # key rotation: tokens signed with any of these still verify (comma separated, newest first). Remove after TOKEN_TTL.
+        self.SECRET_KEYS_PREVIOUS = [k.strip() for k in os.getenv("HOOK_SECRET_KEY_PREVIOUS", "").split(",") if len(k.strip()) >= 16]
 
         self.DOCS_ENABLED = _bool("HOOK_DOCS", not self.is_production)
         self.REGISTRATION_OPEN = _bool("HOOK_REGISTRATION_OPEN", True)
@@ -86,6 +88,33 @@ class Settings:
         self.SESSION_RETENTION_DAYS = _int("HOOK_SESSION_RETENTION_DAYS", 30)
         self.LOG_MAX_LINES = _int("HOOK_LOG_MAX_LINES", 60)
         self.LOG_MAX_CHARS = _int("HOOK_LOG_MAX_CHARS", 12000)
+
+        # identity / legal pages (placeholders until you set them: nothing is invented)
+        self.COMPANY_NAME = os.getenv("HOOK_COMPANY_NAME", "").strip()
+        self.CONTACT_EMAIL = os.getenv("HOOK_CONTACT_EMAIL", "").strip()
+        self.PUBLIC_URL = os.getenv("HOOK_PUBLIC_URL", "").strip().rstrip("/")
+        self.SUBPROCESSORS = os.getenv("HOOK_SUBPROCESSORS", "Railway (hosting)").strip()
+
+        # e-mail (optional). Without SMTP_HOST, messages are written to the log instead of being sent.
+        self.SMTP_HOST = os.getenv("HOOK_SMTP_HOST", "").strip()
+        self.SMTP_PORT = _int("HOOK_SMTP_PORT", 587)
+        self.SMTP_USER = os.getenv("HOOK_SMTP_USER", "").strip()
+        self.SMTP_PASSWORD = os.getenv("HOOK_SMTP_PASSWORD", "")
+        self.SMTP_FROM = os.getenv("HOOK_SMTP_FROM", "").strip() or self.CONTACT_EMAIL
+        self.SMTP_SSL = _bool("HOOK_SMTP_SSL", self.SMTP_PORT == 465)
+        # only effective when SMTP is configured (otherwise nobody could ever verify)
+        self.REQUIRE_EMAIL_VERIFICATION = _bool("HOOK_REQUIRE_EMAIL_VERIFICATION", False)
+        self.RESET_TTL = _int("HOOK_RESET_TTL", 3600)
+        self.VERIFY_TTL = _int("HOOK_VERIFY_TTL", 3 * 86400)
+
+        # bot protection for registration (Cloudflare Turnstile; both unset = off)
+        self.TURNSTILE_SECRET = os.getenv("HOOK_TURNSTILE_SECRET", "").strip()
+        self.TURNSTILE_SITEKEY = os.getenv("HOOK_TURNSTILE_SITEKEY", "").strip()
+
+        # operations
+        self.METRICS_TOKEN = os.getenv("HOOK_METRICS_TOKEN", "").strip()          # /metrics is 404 without it
+        self.SENTRY_DSN = os.getenv("SENTRY_DSN", "").strip()
+        self.BLOCKLIST_MAX = _int("HOOK_BLOCKLIST_MAX", 5000)
 
 
 settings = Settings()

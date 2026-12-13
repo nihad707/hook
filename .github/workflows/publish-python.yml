@@ -1,0 +1,24 @@
+name: publish-python
+# Tag a release as py-v1.4.0 to publish. One-time setup: on pypi.org add a "trusted publisher" for this repo + workflow
+# (Account > Publishing); no API token is stored anywhere.
+on:
+  push:
+    tags: ["py-v*"]
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: Version must match the tag
+        run: |
+          V=$(python -c "import tomllib;print(tomllib.load(open('sdk/python/pyproject.toml','rb'))['project']['version'])")
+          test "py-v$V" = "${GITHUB_REF_NAME}" || { echo "tag ${GITHUB_REF_NAME} != pyproject $V"; exit 1; }
+      - run: pip install build && python -m build sdk/python
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with: {packages-dir: sdk/python/dist/}

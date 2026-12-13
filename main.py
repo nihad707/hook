@@ -21,7 +21,7 @@ from starlette.responses import JSONResponse
 from core.config import settings
 from core.redis_client import mode as redis_mode
 from engine.events import flush_events, purge_old_sessions
-from routers import auth, projects, trap, views
+from routers import auth, integrations, legal, projects, trap, views
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("hook")
@@ -29,6 +29,30 @@ log = logging.getLogger("hook")
 _CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
         "font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; "
         "base-uri 'none'; form-action 'self'; object-src 'none'")
+if settings.TURNSTILE_SITEKEY:        # Cloudflare Turnstile widget on the registration form
+    _CSP = _CSP.replace("script-src 'self'", "script-src 'self' https://challenges.cloudflare.com").replace(
+        "frame-ancestors", "frame-src https://challenges.cloudflare.com; frame-ancestors")
+
+
+async def _flush_loop() -> None:
+    """Safety net for write-behind events: a quiet period after a burst must not leave rows in memory."""
+    while True:
+        await asyncio.sleep(5)
+        try:
+            await asyncio.to_thread(flush_events)
+        except Exception:
+            log.exception("periodic flush failed")
+
+
+def _init_sentry() -> None:
+    if not settings.SENTRY_DSN:
+        return
+    try:
+        import sentry_sdk
+        sentry_sdk.init(dsn=settings.SENTRY_DSN, environment=settings.ENV, send_default_pii=False, traces_sample_rate=0.0)
+        log.info("Sentry error reporting enabled")
+    except ImportError:
+        log.warning("SENTRY_DSN is set but sentry-sdk is not installed (pip install sentry-sdk)")
 
 
 async def _maintenance_loop() -> None:
@@ -49,9 +73,11 @@ async def lifespan(_: FastAPI):
              "sqlite" if settings.IS_SQLITE else "postgres", settings.TRUSTED_PROXY_HOPS)
     if redis_mode() == "memory" and settings.is_production:
         log.warning("Running WITHOUT Redis: attacker state is per-process. Use exactly one worker or set REDIS_URL.")
-    task = asyncio.create_task(_maintenance_loop())
+    _init_sentry()
+    tasks = [asyncio.create_task(_maintenance_loop()), asyncio.create_task(_flush_loop())]
     yield
-    task.cancel()
+    for t in tasks:
+        t.cancel()
     await asyncio.to_thread(flush_events, True)
 
 
@@ -97,7 +123,7 @@ class Hardening:
                 h.setdefault("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
                 if settings.is_production:
                     h.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
-                if path in ("/", "/admin"):
+                if path in ("/", "/admin", "/privacy", "/terms"):
                     h.setdefault("Content-Security-Policy", _CSP)
                 if path.startswith("/v1/") and path != "/v1/hook/trap":
                     h.setdefault("Cache-Control", "no-store")
@@ -112,7 +138,7 @@ class Hardening:
 
 def create_app() -> FastAPI:
     app = FastAPI(
-        title="HOOK — Autonomous AI Deception & Sandbox Cloud", version="5.1", lifespan=lifespan,
+        title="HOOK — Deception for AI agents, scanners and bots", version="7.0", lifespan=lifespan,
         docs_url="/docs" if settings.DOCS_ENABLED else None, redoc_url=None,
         openapi_url="/openapi.json" if settings.DOCS_ENABLED else None,
     )
@@ -120,6 +146,8 @@ def create_app() -> FastAPI:
     app.include_router(views.router)
     app.include_router(auth.router)
     app.include_router(projects.router)
+    app.include_router(integrations.router)
+    app.include_router(legal.router)
     app.include_router(trap.router)
     return app
 
