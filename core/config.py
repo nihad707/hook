@@ -117,6 +117,10 @@ class Settings:
         # operations
         self.METRICS_TOKEN = os.getenv("HOOK_METRICS_TOKEN", "").strip()          # /metrics is 404 without it
         self.SENTRY_DSN = os.getenv("SENTRY_DSN", "").strip()
+        # IP intelligence: "ipwho" (ipwho.is over https, no key), "mmdb" (local MaxMind files) or "off"
+        self.GEOIP = os.getenv("HOOK_GEOIP", "ipwho").strip().lower()
+        self.GEOIP_DB = os.getenv("HOOK_GEOIP_DB", "").strip()
+        self.GEOIP_ASN_DB = os.getenv("HOOK_GEOIP_ASN_DB", "").strip()
         self.BLOCKLIST_MAX = _int("HOOK_BLOCKLIST_MAX", 5000)
 
 

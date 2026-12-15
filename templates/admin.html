@@ -143,6 +143,73 @@ pre.code .c{color:var(--mu2)} pre.code .k{color:var(--g)} pre.code .s{color:#ffd
   .stats{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:minmax(0,1fr)}
   .nav-link{display:none}
 }
+
+/* ===== v8 app shell ===== */
+.app{display:grid;grid-template-columns:244px minmax(0,1fr);max-width:1440px;margin:0 auto;min-height:calc(100vh - 62px)}
+.nav{padding:22px 14px;border-right:1px solid var(--line);position:sticky;top:62px;align-self:start;height:calc(100vh - 62px);overflow:auto;display:flex;flex-direction:column;gap:4px}
+.nav .grp{font:500 10.5px var(--mono);letter-spacing:.14em;color:var(--mu2);text-transform:uppercase;margin:16px 10px 6px}
+.nav a{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:9px;color:var(--mu);font-size:14px;cursor:pointer;border:1px solid transparent;transition:.15s}
+.nav a:hover{color:var(--tx);background:rgba(255,255,255,.03)}
+.nav a.on{color:var(--g);background:var(--g-dd);border-color:var(--line-g)}
+.nav a .ic{width:18px;text-align:center;opacity:.9}
+.nav a.locked{opacity:.4}
+.nav .cnt{margin-left:auto;font:600 10px var(--mono);background:var(--g);color:#0a0f00;border-radius:999px;padding:1px 7px}
+.nav .foot{margin-top:auto;padding:12px 10px;font:11px var(--mono);color:var(--mu2)}
+.main{padding:26px 30px 70px;min-width:0}
+.topbar{display:flex;gap:12px;align-items:center;margin-bottom:24px;flex-wrap:wrap}
+.topbar select{width:auto;min-width:220px;max-width:340px}
+.rolechip{font:600 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border-radius:6px;border:1px solid var(--line-g);color:var(--g);background:var(--g-dd)}
+.rolechip.r-viewer{color:var(--mu);border-color:var(--line);background:transparent}.rolechip.r-analyst{color:#7cc4ff;border-color:rgba(124,196,255,.35);background:rgba(124,196,255,.07)}
+.rolechip.r-developer{color:#d6a8ff;border-color:rgba(214,168,255,.35);background:rgba(214,168,255,.07)}.rolechip.r-admin{color:#ffb454;border-color:rgba(255,180,84,.4);background:rgba(255,180,84,.07)}
+.pagehead{margin-bottom:22px}.pagehead h2{font-size:28px;letter-spacing:-.02em;margin:6px 0 4px}.pagehead p{color:var(--mu);font-size:14px;max-width:760px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:22px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:18px}
+.panel h3{font-size:16px;margin-bottom:4px}.panel .sub{color:var(--mu);font-size:13px;margin-bottom:16px}
+.cols2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.cols3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row.end{justify-content:flex-end}
+.grow{flex:1;min-width:140px}
+.fld{margin-bottom:14px}.fld small{display:block;color:var(--mu2);font-size:12px;margin-top:5px}
+.steps{display:grid;gap:10px}.step{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:10px}
+.step .n{width:24px;height:24px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font:600 12px var(--mono);color:var(--mu);flex:none}
+.step.done{border-color:var(--line-g);background:var(--g-dd)}.step.done .n{background:var(--g);color:#0a0f00;border-color:var(--g)}
+.step b{display:block;font-size:14px}.step span{font-size:13px;color:var(--mu)}
+.pill{display:inline-flex;align-items:center;gap:6px;font:600 11px var(--mono);padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--mu)}
+.pill.on{color:var(--g);border-color:var(--line-g);background:var(--g-dd)}.pill.bad{color:var(--red);border-color:rgba(255,107,107,.4)}
+.chan{border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:6px}
+.chan.on{border-color:var(--line-g)}.chan h4{display:flex;align-items:center;gap:10px;font-size:15px}.chan p{font-size:12.5px;color:var(--mu)}
+tr.click{cursor:pointer}tr.click:hover td{background:rgba(186,255,0,.05)}
+.when b{display:block;font-size:13px;font-weight:500}.when small{color:var(--mu2);font:11px var(--mono)}
+.where{font-size:13px;white-space:nowrap}.where small{display:block;color:var(--mu2);font:11px var(--mono)}
+.riskbar{display:inline-block;width:46px;height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;vertical-align:middle;margin-right:7px}
+.riskbar i{display:block;height:100%;background:var(--g)}.riskbar.medium i{background:#ffd166}.riskbar.high i{background:#ff9c6b}.riskbar.critical i{background:#ff4b3e}
+.drawer-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;backdrop-filter:blur(3px)}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(760px,100%);background:var(--bg2);border-left:1px solid var(--line-g);z-index:61;overflow:auto;padding:26px 28px 60px;box-shadow:-30px 0 80px rgba(0,0,0,.6);animation:slide .18s ease-out}
+@keyframes slide{from{transform:translateX(40px);opacity:0}}
+.drawer h3{font-size:22px}.xbtn{position:absolute;top:18px;right:20px}
+.story{border:1px solid var(--line-g);background:var(--g-dd);border-radius:12px;padding:18px 20px;line-height:1.75;font-size:14.5px;margin:14px 0}
+.story.critical{border-color:rgba(255,75,62,.5);background:rgba(255,75,62,.07)}.story.high{border-color:rgba(255,156,107,.5);background:rgba(255,156,107,.06)}
+.advice{margin-top:12px;font-size:13.5px;padding-top:12px;border-top:1px dashed var(--line)}
+.kvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.kvgrid div{background:#05080a;border:1px solid var(--line);border-radius:9px;padding:10px 12px}.kvgrid small{display:block;font:10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mu2)}.kvgrid b{font-size:14px;font-weight:500;word-break:break-word}
+.tl{position:relative;margin:6px 0 0 8px;padding-left:22px;border-left:1px solid var(--line)}
+.tl .ev{position:relative;padding:0 0 18px}.tl .ev:before{content:"";position:absolute;left:-28px;top:5px;width:11px;height:11px;border-radius:50%;background:var(--bg2);border:2px solid var(--mu2)}
+.tl .ev.hi:before{border-color:#ff9c6b;background:#ff9c6b}.tl .ev.crit:before{border-color:#ff4b3e;background:#ff4b3e}
+.tl .t{font:11px var(--mono);color:var(--mu2)}.tl .p{font:12.5px var(--mono);color:var(--g);word-break:break-all}.tl .w{font-size:13.5px}.tl .s{font-size:12.5px;color:var(--mu)}
+.phase{margin:16px 0 6px;font:600 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--amber)}
+.fmtgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-bottom:18px}
+.fmt{border:1px solid var(--line);border-radius:12px;padding:14px 16px;cursor:pointer;background:var(--card);text-align:left;color:var(--tx);font-family:var(--sans)}
+.fmt:hover{border-color:var(--line-g)}.fmt.on{border-color:var(--g);background:var(--g-dd)}.fmt b{display:block;font-size:14px}.fmt span{font-size:12px;color:var(--mu);display:block;margin-top:4px;line-height:1.45}
+.matrix td,.matrix th{text-align:center;padding:9px 8px}.matrix td:first-child,.matrix th:first-child{text-align:left}.yes{color:var(--g);font-weight:700}.no{color:var(--mu2)}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:70;display:grid;place-items:center;padding:20px}
+.modal{background:var(--card);border:1px solid var(--line-g);border-radius:16px;padding:26px;width:min(460px,100%)}.modal h3{margin-bottom:14px}
+.callout{border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:13px;color:var(--mu);margin-bottom:14px}.callout.warn{border-color:rgba(255,180,84,.45);color:#ffd9a3;background:rgba(255,180,84,.06)}
+.tabs2{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.danger-zone{border:1px solid rgba(255,107,107,.35);border-radius:12px;padding:18px;margin-top:18px}.danger-zone h4{color:var(--red);margin-bottom:6px}
+.skeleton{color:var(--mu2);padding:30px;text-align:center}
+@media(max-width:980px){
+  .app{grid-template-columns:1fr}.nav{position:static;height:auto;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line);padding:12px}
+  .nav .grp,.nav .foot{display:none}.nav a{padding:8px 10px}.main{padding:20px 16px 60px}.cols2,.cols3{grid-template-columns:1fr}
+}
 </style>
 </head>
 <body>
@@ -187,141 +254,46 @@ pre.code .c{color:var(--mu2)} pre.code .k{color:var(--g)} pre.code .s{color:#ffd
       <button class="btn primary" style="width:100%;padding:13px" type="submit">Set password →</button>
       <p class="err" id="resetMsg"></p>
     </form>
+    <form id="inviteForm" class="hidden" autocomplete="off">
+      <h3 style="margin:0 0 10px">Join your team</h3><p class="note" id="inviteText" style="margin-top:0"></p>
+      <div class="field" id="invPwWrap"><input type="password" id="invPw" placeholder="Choose a password (min. 8 characters)" autocomplete="new-password" minlength="8"></div>
+      <button class="btn primary" style="width:100%;padding:13px" type="submit">Accept invitation →</button><p class="err" id="invMsg"></p>
+    </form>
     <p class="note"><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
   </div>
 </main>
 
 <!-- APP -->
-<div id="appView" class="shell hidden">
-  <aside class="card side">
-    <h6>Projects</h6>
-    <div id="projList"></div>
-    <form class="newp" id="newProj">
-      <label for="pName">New project</label>
-      <input id="pName" placeholder="My production API" maxlength="100">
-      <button class="btn primary" type="submit">+ Create project</button>
-    </form>
-  </aside>
-
-  <section>
+<div id="appView" class="app hidden">
+  <nav class="nav" id="nav">
+    <div class="grp">Monitor</div>
+    <a data-page="overview"><span class="ic">◎</span>Overview</a>
+    <a data-page="logs"><span class="ic">☰</span>Logs</a>
+    <div class="grp">Connect</div>
+    <a data-page="alerts"><span class="ic">🔔</span>Alerts</a>
+    <a data-page="integrations"><span class="ic">⚡</span>Integrations</a>
+    <a data-page="siem"><span class="ic">⇄</span>SIEM &amp; export</a>
+    <div class="grp">Organization</div>
+    <a data-page="team"><span class="ic">👥</span>Team &amp; roles</a>
+    <a data-page="account"><span class="ic">⚙</span>Account</a>
+    <div class="foot">HOOK Cloud · v8</div>
+  </nav>
+  <section class="main">
     <div id="keyBanner" class="keybanner hidden">
-      <b>🔑 Your HOOK API key — save it now, it's shown only once.</b>
-      <div class="row"><code id="newKey"></code><button class="btn sm primary" id="copyKey">Copy key</button><button class="btn sm" id="closeKey">Dismiss</button></div>
-      <p style="margin-top:10px">Next step: open the <b>Integration</b> tab — snippets are already filled with this key.</p>
+      <b>🔑 Save this token now — it is shown only once.</b>
+      <div class="row"><code id="newKey"></code><button class="btn sm primary" id="copyKey">Copy</button><button class="btn sm" id="closeKey">Dismiss</button></div>
     </div>
-
-    <div class="head">
-      <div><div class="eyebrow">Protected application</div><h2 id="projTitle">Select a project</h2></div>
-      <div class="kv" style="margin:0"><span class="mono" style="font-size:12px;color:var(--mu)">key prefix</span><code id="projPrefix">—</code><button class="btn sm" id="rotateBtn">↻ Rotate key</button><button class="btn sm danger" id="delBtn">🗑 Delete</button></div>
+    <div class="topbar" id="topbar">
+      <label for="projSel" style="margin:0">Project</label>
+      <select id="projSel" aria-label="Project"></select>
+      <span class="rolechip" id="roleChip"></span>
+      <span class="grow"></span>
+      <button class="btn sm primary" id="newProjBtn">+ New project</button>
     </div>
-
-    <div class="stats">
-      <div class="card stat"><div class="n" id="sSessions">0</div><div class="l">Trapped sessions</div></div>
-      <div class="card stat"><div class="n" id="sLoops">0</div><div class="l">Total loop steps</div></div>
-      <div class="card stat"><div class="n" id="sAgents">0</div><div class="l">Attack types seen</div></div>
-      <div class="card stat"><div class="n" id="sDeep">0</div><div class="l">Deepest loop</div></div>
-      <div class="card stat"><div class="n" id="sHigh">0</div><div class="l">High-risk sessions</div></div>
-      <div class="card stat"><div class="n" id="sCred">0</div><div class="l">Planted secrets used</div></div>
-    </div>
-
-    <div class="card">
-      <div class="tabs" id="tabs">
-        <button data-p="profiler" class="on">🎣 Attacker profiler</button>
-        <button data-p="integrate">⚡ Integration</button>
-        <button data-p="alerts">🔔 Alerts</button>
-        <button data-p="settings">🛡 Data &amp; account</button>
-      </div>
-
-      <div class="pane" id="pane-profiler">
-        <div class="toolbar">
-          <input id="search" placeholder="Filter by IP, agent or type…">
-          <button class="btn sm" id="refresh">↻ Refresh</button>
-          <label class="switch" style="margin:0;text-transform:none;letter-spacing:0;font-family:var(--sans)"><input type="checkbox" id="auto" checked> <span class="dot live"></span> Live (5s)</label>
-          <span class="sp"></span><span class="mono" style="font-size:11px;color:var(--mu2)" id="updated"></span>
-        </div>
-        <div class="tbl-wrap"><table>
-          <thead><tr><th>Attacker IP</th><th>Agent signature</th><th>Type</th><th>Risk</th><th>Loop</th><th>Time</th><th>Deception log (fake ports, IPs & DB)</th></tr></thead>
-          <tbody id="rows"></tbody>
-        </table></div>
-      </div>
-
-      <div class="pane hidden" id="pane-alerts">
-        <div class="grid2">
-          <div>
-            <label>Webhook URL (https only)</label>
-            <input id="alUrl" placeholder="https://hooks.slack.com/services/…" maxlength="500" autocomplete="off">
-            <label style="margin-top:12px">Format</label>
-            <select id="alKind"><option value="generic">Generic JSON (HMAC-signed)</option><option value="slack">Slack</option><option value="discord">Discord</option></select>
-            <label style="margin-top:12px">Alert when risk is at least</label>
-            <input id="alRisk" type="number" min="1" max="100" value="70">
-            <div class="kv" style="margin-top:14px"><button class="btn primary" id="alSave">Save</button><button class="btn" id="alTest">Send test</button><button class="btn" id="alRotate">Rotate secret</button></div>
-            <div id="alSecretBox" class="keybanner hidden" style="margin-top:12px"><b>Signing secret — shown once</b><div class="row"><code id="alSecret"></code><button class="btn sm" id="alCopy">Copy</button></div></div>
-            <p class="note" id="alMsg"></p>
-          </div>
-          <div>
-            <p class="note"><b>When it fires:</b> a visitor reaches the risk threshold (once per attacker per 15 min), and <b>always</b> when someone replays a credential that HOOK planted — that is proof, not a guess. At most 60 alerts per hour.</p>
-            <p class="note"><b>Verify the signature</b> (generic format): <code>HMAC-SHA256(secret, timestamp + "." + body)</code> must equal the <code>X-Hook-Signature</code> header; reject old <code>X-Hook-Timestamp</code> values.</p>
-            <p class="note">Webhooks must be public https addresses. Private, loopback and cloud-metadata addresses are refused.</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="pane hidden" id="pane-settings">
-        <div class="grid2">
-          <div>
-            <div class="sec" style="border:0;margin:0;padding:0"><h4>Export</h4>
-              <p class="note">All recorded sessions of this project, with risk, type, agent and the step log.</p>
-              <div class="kv"><button class="btn" id="exJson">Download JSON</button><button class="btn" id="exCsv">Download CSV</button></div></div>
-            <div class="sec"><h4>Retention</h4>
-              <p class="note">Sessions older than this are deleted automatically.</p>
-              <div class="kv"><input id="retDays" type="number" min="1" max="365" style="max-width:120px"> days <button class="btn" id="retSave">Save</button></div></div>
-            <div class="sec"><h4>Alert e-mail</h4>
-              <p class="note">Also get an e-mail for high-risk events (needs SMTP configured on this installation). Empty = off.</p>
-              <div class="kv"><input id="alMail" type="email" placeholder="security@company.com" style="max-width:260px"> <button class="btn" id="alMailSave">Save</button></div></div>
-            <div class="sec"><h4>Blocklist feed</h4>
-              <p class="note">Attackers with risk ≥ 85 in the last 7 days, for your firewall / WAF / fail2ban. Uses a read-only token that can do nothing else. Shared addresses (NAT, VPN) can hide innocent users: review before enforcing.</p>
-              <div class="kv"><button class="btn" id="rtMake">Create read token</button><button class="btn" id="rtDel">Revoke</button></div>
-              <pre class="code hidden" id="rtBox" style="margin-top:8px"></pre><p class="note" id="rtMsg"></p></div>
-            <div class="sec"><h4>Erase data</h4>
-              <p class="note">Permanently deletes every recorded session (attacker IPs, agents, logs) of this project.</p>
-              <button class="btn danger" id="eraseBtn">🗑 Erase all sessions</button></div>
-            <p class="note" id="stMsg"></p>
-          </div>
-          <div>
-            <div class="sec" style="border:0;margin:0;padding:0"><h4>Change password</h4>
-              <p class="note">Signs out every other device and session.</p>
-              <input id="pwCur" type="password" placeholder="Current password" autocomplete="current-password" style="margin-bottom:8px">
-              <input id="pwNew" type="password" placeholder="New password (min. 8 characters)" autocomplete="new-password" style="margin-bottom:8px">
-              <button class="btn" id="pwSave">Change password</button><p class="note" id="pwMsg"></p></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="pane hidden" id="pane-integrate">
-        <div class="grid2">
-          <div>
-            <div class="kv"><span class="mono" style="font-size:12px;color:var(--mu)">Endpoint</span><code id="epCode"></code><button class="btn sm" id="copyEp">Copy</button></div>
-            <div class="kv"><span class="mono" style="font-size:12px;color:var(--mu)">API key</span><code id="keyShown">—</code></div>
-            <p class="note" id="keyNote"></p>
-            <p class="note" id="sdkStatus"></p>
-            <label>Install the SDK</label>
-            <div class="kv"><code>pip install hook-sec</code><code>npm i hooksec</code></div>
-            <p class="note">1. Install the SDK &nbsp;2. Paste the snippet with your key &nbsp;3. Deploy &nbsp;4. Open the <b>Verify</b> tab and probe your app — a session shows up in the profiler.</p>
-            <div class="kv"><a class="btn sm" href="/docs" target="_blank" rel="noopener">API reference</a></div>
-          </div>
-          <div>
-            <div class="codehead" id="snipTabs">
-              <button class="chipb on" data-s="py">Python</button><button class="chipb" data-s="node">Node</button><button class="chipb" data-s="wsgi">Flask/Django</button><button class="chipb" data-s="edge">Cloudflare</button><button class="chipb" data-s="next">Next.js</button><button class="chipb" data-s="env">.env</button><button class="chipb" data-s="verify">Verify</button>
-              <span class="sp"></span><button class="btn sm" id="copySnip">Copy</button>
-            </div>
-            <pre class="code" id="snip"></pre>
-          </div>
-        </div>
-      </div>
-    </div>
+    <div id="page"></div>
   </section>
 </div>
-
+<div id="layer"></div>
 <script>
 const $ = s => document.querySelector(s);
 const ORIGIN = location.origin, ENDPOINT = ORIGIN + '/v1/hook/trap';
@@ -331,22 +303,32 @@ const store = {
   set(k,v){ try{ sessionStorage.setItem(k,v) }catch{} },
   del(k){ try{ sessionStorage.removeItem(k) }catch{} }
 };
-const keys = {   // full API keys are only known right after creation → keep in this browser tab only
-  get(id){ try{ return sessionStorage.getItem('hook_key_'+id) }catch{ return null } },
-  set(id,v){ try{ sessionStorage.setItem('hook_key_'+id,v) }catch{} }
-};
-let stats = {sessions:0,loops:0,types:0,deepest:0}, user = null, projects = [], selected = null, sessions = [], mode = 'login', timer = null, snipTab = 'py';
+const keys = { get(id){ return store.get('hook_key_'+id) }, set(id,v){ store.set('hook_key_'+id,v) } };
+let user = null, projects = [], selected = null, orgs = [], rolesInfo = null, mode = 'login', timer = null, page = 'overview', captchaToken = null;
+let logState = {rows:[], q:'', type:'', risk:0, more:false};
+let snipTab = 'python', siemFmt = 'jsonl', teamOrg = null;
 
-function toast(msg){ const t=document.createElement('div'); t.className='toast'; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),1800); }
-async function copy(text){ try{ await navigator.clipboard.writeText(text); toast('Copied ✓'); }catch{ toast('Copy failed — select manually'); } }
+function toast(msg){ const t=document.createElement('div'); t.className='toast'; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),2200); }
+async function copy(text){ try{ await navigator.clipboard.writeText(text); toast('Copied ✓'); }catch{ toast('Copy failed — select it manually'); } }
 async function api(path, opt){
   opt = opt || {}; opt.headers = Object.assign({}, opt.headers || {});
   if(user && user.token) opt.headers['Authorization'] = 'Bearer ' + user.token;
+  if(opt.json !== undefined){ opt.method = opt.method || 'POST'; opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(opt.json); delete opt.json; }
   const r = await fetch(path, opt); let d=null; try{ d = await r.json() }catch{}
   if(r.status===401 && user && !path.startsWith('/v1/auth/')){ logout(); $('#err').textContent = 'Session expired — please log in again.'; }
   return {ok:r.ok, status:r.status, data:d};
 }
 const detail = d => (d && typeof d.detail === 'string') ? d.detail : (d && Array.isArray(d.detail) ? d.detail.map(x=>x.msg).join(', ') : 'Something went wrong');
+const cur = () => projects.find(p=>p.id===selected);
+const can = perm => { const p = cur(); return !!(p && p.permissions.includes(perm)); };
+const fmtTime = iso => { if(!iso) return '—'; const d = new Date(iso); return isNaN(d) ? '—' : d.toLocaleString([], {day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'}); };
+const ago = iso => { if(!iso) return ''; const s = Math.max(0, (Date.now()-new Date(iso))/1000); return s<60?Math.floor(s)+'s ago':s<3600?Math.floor(s/60)+' min ago':s<86400?Math.floor(s/3600)+' h ago':Math.floor(s/86400)+' d ago'; };
+const riskCls = r => r>=90?'critical':r>=70?'high':r>=40?'medium':'low';
+const riskHtml = r => `<span class="riskbar ${riskCls(r)}"><i style="width:${Math.min(100,r)}%"></i></span><span class="risk ${riskCls(r)}">${r}</span>`;
+const typeHtml = t => `<span class="atype ${esc(t)}">${esc(String(t||'unknown').replace('_',' '))}</span>`;
+const placeHtml = s => s.country ? `${esc(s.flag||'')} ${esc(s.country)}${s.city?`<small>${esc(s.city)}</small>`:''}` : '<span style="color:var(--mu2)">unknown</span>';
+const empty = (t, d) => `<div class="placeholder"><b>${t}</b>${d||''}</div>`;
+const locked = what => `<div class="panel">${empty('Your role cannot '+what, 'Ask an owner or admin of this organization to change your role.')}</div>`;
 
 /* ---------- auth ---------- */
 function setMode(m){
@@ -356,9 +338,8 @@ function setMode(m){
 }
 $('#tabLogin').onclick = () => setMode('login'); $('#tabReg').onclick = () => setMode('register');
 $('#eye').onclick = () => { const p=$('#password'); const show=p.type==='password'; p.type = show?'text':'password'; $('#eye').textContent = show?'HIDE':'SHOW'; };
-
 async function doLogin(email, password){
-  const r = await api('/v1/auth/login', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email,password})});
+  const r = await api('/v1/auth/login', {json:{email,password}});
   if(!r.ok){ $('#err').textContent = detail(r.data); return false; }
   user = r.data; store.set('hook_user', JSON.stringify(user)); enterApp(); return true;
 }
@@ -367,18 +348,17 @@ $('#authForm').onsubmit = async e => {
   $('#authSubmit').disabled = true;
   try{
     if(mode==='register'){
-      const r = await api('/v1/auth/register', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email,password,captcha:captchaToken})});
+      const r = await api('/v1/auth/register', {json:{email,password,captcha:captchaToken}});
       if(!r.ok){ $('#err').textContent = detail(r.data); return; }
       if(r.data.verify_email){ $('#err').textContent = 'Account created. Open the confirmation link we e-mailed you, then log in.'; setMode('login'); return; }
-      await doLogin(email,password);           // register → logged in right away
+      await doLogin(email,password);
     } else await doLogin(email,password);
   } finally { $('#authSubmit').disabled = false; }
 };
-
 function logout(){
-  store.del('hook_user'); user=null; projects=[]; selected=null; sessions=[]; stats={sessions:0,loops:0,types:0,deepest:0}; clearInterval(timer);
+  store.del('hook_user'); user=null; projects=[]; selected=null; orgs=[]; clearInterval(timer);
   try{ sessionStorage.clear() }catch{}
-  $('#appView').classList.add('hidden'); $('#userBox').classList.add('hidden'); $('#menu').classList.add('hidden');
+  $('#appView').classList.add('hidden'); $('#userBox').classList.add('hidden'); $('#menu').classList.add('hidden'); closeLayer();
   $('#authView').classList.remove('hidden'); $('#password').value=''; $('#keyBanner').classList.add('hidden');
   setMode('login'); history.replaceState(null,'',location.pathname);
 }
@@ -386,251 +366,396 @@ $('#logoutBtn').onclick = async () => { try{ await api('/v1/auth/logout', {metho
 $('#userBtn').onclick = e => { e.stopPropagation(); $('#menu').classList.toggle('hidden'); };
 document.addEventListener('click', e => { if(!e.target.closest('#userBox')) $('#menu').classList.add('hidden'); });
 
-function enterApp(){
+async function enterApp(){
   $('#authView').classList.add('hidden'); $('#appView').classList.remove('hidden'); $('#userBox').classList.remove('hidden');
   $('#userMail').textContent = user.email; $('#menuMail').textContent = user.email; $('#avatar').textContent = (user.email[0]||'A').toUpperCase();
-  loadProjects(); startTimer();
+  const [o, ro] = await Promise.all([api('/v1/orgs'), api('/v1/roles')]);
+  orgs = o.ok ? o.data : []; rolesInfo = ro.ok ? ro.data : null;
+  await loadProjects(); go(store.get('hook_page') || 'overview');
+  clearInterval(timer); timer = setInterval(()=>{ if(user && !document.hidden && !document.querySelector('.drawer')){ if(page==='logs') refreshLogs(true); else if(page==='overview') renderPage(); } }, 8000);
 }
 
 /* ---------- projects ---------- */
 async function loadProjects(){
-  const r = await api('/v1/projects');
-  projects = r.ok ? r.data : [];
-  if(selected && !projects.find(p=>p.id===selected)) selected=null;
-  if(!selected && projects.length) selected = projects[0].id;
-  renderProjects(); renderHead();
-  if(selected) loadSessions(); else { sessions=[]; stats={sessions:0,loops:0,types:0,deepest:0}; renderSessions(); }
+  const r = await api('/v1/projects'); projects = r.ok ? r.data : [];
+  if(selected && !projects.find(p=>p.id===selected)) selected = null;
+  if(!selected && projects.length) selected = +store.get('hook_proj') || projects[0].id;
+  if(!projects.find(p=>p.id===selected)) selected = projects[0] ? projects[0].id : null;
+  const multiOrg = new Set(projects.map(p=>p.org_id)).size > 1;
+  $('#projSel').innerHTML = projects.length ? projects.map(p=>`<option value="${p.id}" ${p.id===selected?'selected':''}>${esc(p.name)}${multiOrg?' · '+esc(p.org):''}</option>`).join('') : '<option>No projects yet</option>';
+  const p = cur(); $('#roleChip').textContent = p ? p.role : ''; $('#roleChip').className = 'rolechip' + (p ? ' r-'+p.role : '');
+  $('#roleChip').title = p && rolesInfo ? (rolesInfo.roles.find(r=>r.role===p.role)||{}).description || '' : '';
 }
-function renderProjects(){
-  $('#projList').innerHTML = projects.length ? projects.map(p=>`<button class="proj ${p.id===selected?'on':''}" data-id="${p.id}"><b>${esc(p.name)}</b><small>prefix: ${esc(p.prefix)}</small></button>`).join('')
-    : '<p class="empty">No projects yet. Create your first one below ↓</p>';
-  document.querySelectorAll('.proj').forEach(b=>b.onclick=()=>{ selected=+b.dataset.id; renderProjects(); renderHead(); loadSessions(); });
-}
-function curProject(){ return projects.find(p=>p.id===selected); }
-function renderHead(){
-  const p = curProject();
-  $('#projTitle').textContent = p ? p.name : 'Select a project';
-  $('#projPrefix').textContent = p ? p.prefix + '…' : '—';
-  renderIntegration();
-}
-$('#newProj').onsubmit = async e => {
-  e.preventDefault(); const name = $('#pName').value.trim(); if(!name) return;
-  const r = await api('/v1/projects', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name})});
-  if(!r.ok){ toast(detail(r.data)); return; }
-  keys.set(r.data.project_id, r.data.api_key);
-  $('#newKey').textContent = r.data.api_key; $('#keyBanner').classList.remove('hidden'); $('#pName').value='';
-  selected = r.data.project_id; await loadProjects(); showTab('integrate');
+$('#projSel').onchange = e => { selected = +e.target.value; store.set('hook_proj', selected); logState.rows = []; loadProjects().then(renderPage); };
+$('#newProjBtn').onclick = () => {
+  const creatable = orgs.filter(o => rolesInfo && rolesInfo.roles.find(r=>r.role===o.role).permissions.includes('project.create'));
+  if(!creatable.length){ toast('Your role cannot create projects'); return; }
+  modal(`<h3>New project</h3><div class="fld"><label>Name</label><input id="npName" maxlength="100" placeholder="My production API"></div>
+    ${creatable.length>1?`<div class="fld"><label>Organization</label><select id="npOrg">${creatable.map(o=>`<option value="${o.id}">${esc(o.name)} (${o.role})</option>`).join('')}</select></div>`:''}
+    <p class="callout">A project is one protected application. It gets a first token automatically; you can add more tokens any time without losing logs.</p>
+    <div class="row end"><button class="btn" data-close>Cancel</button><button class="btn primary" id="npGo">Create</button></div>`);
+  $('#npName').focus();
+  $('#npGo').onclick = async () => {
+    const name = $('#npName').value.trim(); if(!name) return;
+    const body = {name}; if($('#npOrg')) body.org_id = +$('#npOrg').value;
+    const r = await api('/v1/projects', {json:body}); if(!r.ok){ toast(detail(r.data)); return; }
+    closeLayer(); keys.set(r.data.project_id, r.data.api_key); showKey(r.data.api_key);
+    selected = r.data.project_id; store.set('hook_proj', selected); await loadProjects(); go('integrations');
+  };
 };
-$('#rotateBtn').onclick = async () => {
-  const p = curProject(); if(!p) return;
-  if(!confirm('Revoke the current key and create a new one? Apps that still use the old key stop being protected until you update them.')) return;
-  const r = await api(`/v1/projects/${p.id}/rotate-key`, {method:'POST'}); if(!r.ok){ toast(detail(r.data)); return; }
-  keys.set(p.id, r.data.api_key); $('#newKey').textContent = r.data.api_key; $('#keyBanner').classList.remove('hidden');
-  await loadProjects(); showTab('integrate');
-};
-$('#delBtn').onclick = async () => {
-  const p = curProject(); if(!p) return;
-  if(!confirm('Delete project "' + p.name + '" with its API key and all captured sessions? This cannot be undone.')) return;
-  const r = await api(`/v1/projects/${p.id}`, {method:'DELETE'}); if(!r.ok){ toast(detail(r.data)); return; }
-  selected = null; $('#keyBanner').classList.add('hidden'); await loadProjects(); toast('Project deleted');
-};
+function showKey(k){ $('#newKey').textContent = k; $('#keyBanner').classList.remove('hidden'); }
 $('#copyKey').onclick = () => copy($('#newKey').textContent);
 $('#closeKey').onclick = () => $('#keyBanner').classList.add('hidden');
 
-/* ---------- sessions ---------- */
-async function loadSessions(){
-  if(!selected) return;
-  const id = selected, [r, st] = await Promise.all([api(`/v1/projects/${id}/sandbox-sessions`), api(`/v1/projects/${id}/stats`)]);
+/* ---------- layer helpers (modal / drawer) ---------- */
+function closeLayer(){ $('#layer').innerHTML = ''; }
+function modal(html){ $('#layer').innerHTML = `<div class="modal-bg"><div class="modal" role="dialog">${html}</div></div>`; $('#layer').querySelector('.modal-bg').onclick = e => { if(e.target.classList.contains('modal-bg')||e.target.closest('[data-close]')) closeLayer(); }; }
+function confirmBox(title, text, okLabel, fn){
+  modal(`<h3>${esc(title)}</h3><p class="note" style="margin-top:0">${text}</p><div class="row end"><button class="btn" data-close>Cancel</button><button class="btn danger primary" id="cfOk" style="background:var(--red);border-color:var(--red);color:#fff">${esc(okLabel)}</button></div>`);
+  $('#cfOk').onclick = async () => { closeLayer(); await fn(); };
+}
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeLayer(); });
+
+/* ---------- navigation ---------- */
+function go(p){ page = p; store.set('hook_page', p); document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on', a.dataset.page===p)); $('#topbar').style.display = ['team','account'].includes(p) ? 'none' : ''; renderPage(); window.scrollTo(0,0); }
+document.querySelectorAll('#nav a').forEach(a => a.onclick = () => go(a.dataset.page));
+async function renderPage(){
+  const el = $('#page'), p = cur();
+  if(!p && !['team','account'].includes(page)){
+    el.innerHTML = `<div class="panel">${empty('Create your first project', 'A project is one protected application. Click “+ New project” at the top right.')}</div>`; return;
+  }
+  const fn = {overview:pOverview, logs:pLogs, alerts:pAlerts, integrations:pIntegrations, siem:pSiem, team:pTeam, account:pAccount}[page];
+  try{ await fn(el); }catch(e){ console.error(e); el.innerHTML = `<div class="panel">${empty('Something went wrong', esc(e.message||''))}</div>`; }
+}
+const head = (t, d) => `<div class="pagehead"><div class="eyebrow">${esc(cur() ? cur().name : 'HOOK')}</div><h2>${t}</h2><p>${d}</p></div>`;
+
+/* ---------- Overview ---------- */
+async function pOverview(el){
+  const p = cur(), id = p.id;
+  const [st, ss, integ, keysR] = await Promise.all([api(`/v1/projects/${id}/stats`), api(`/v1/projects/${id}/sandbox-sessions?limit=6`),
+    api(`/v1/projects/${id}/integration`), can('keys.manage') ? api(`/v1/projects/${id}/keys`) : Promise.resolve({ok:false})]);
   if(id!==selected) return;
-  sessions = r.ok ? r.data : []; if(st.ok) stats = st.data; renderSessions();
-  $('#updated').textContent = 'updated ' + new Date().toLocaleTimeString();
+  const s = st.ok ? st.data : {}, rows = ss.ok ? ss.data : [];
+  const connected = integ.ok && integ.data.sdk_connected;
+  const card = (n,l) => `<div class="card stat"><div class="n">${n||0}</div><div class="l">${l}</div></div>`;
+  el.innerHTML = head('Overview', 'What is happening on this protected application right now.') + `
+    <div class="cards">${card(s.sessions,'Trapped attackers')}${card(s.high_risk,'High risk')}${card(s.cred_reuse,'Planted secrets used')}${card(s.loops,'Requests wasted')}${card(s.types,'Attack types')}${card(s.quarantined,'Quarantined')}</div>
+    <div class="cols2">
+      <div class="panel"><h3>Latest activity</h3><p class="sub">Click an attacker in <a href="#" data-go="logs" style="color:var(--g)">Logs</a> for the full story.</p>
+        ${rows.length ? `<div class="tbl-wrap"><table><tbody>${rows.map(r=>`<tr class="click" data-sid="${r.id}"><td class="when"><b>${esc(ago(r.last_seen))}</b><small>${esc(fmtTime(r.last_seen))}</small></td><td class="ip">${esc(r.ip)}<div class="where">${placeHtml(r)}</div></td><td>${typeHtml(r.type)}</td><td>${riskHtml(r.risk)}</td></tr>`).join('')}</tbody></table></div>`
+          : empty('Quiet so far','Nobody has touched a trap yet. That is normal for a new project.')}</div>
+      <div class="panel"><h3>Getting started</h3><p class="sub">Three steps to a protected application.</p>
+        <div class="steps">
+          <div class="step ${connected?'done':''}"><span class="n">${connected?'✓':'1'}</span><div><b>Connect an SDK</b><span>${connected?'Connected ('+esc(integ.data.sdk||'SDK')+', seen '+esc(ago(integ.data.last_seen))+').':'Pick your language in <a href="#" data-go="integrations" style="color:var(--g)">Integrations</a> and deploy the snippet.'}</span></div></div>
+          <div class="step ${p.alerts?'done':''}"><span class="n">${p.alerts?'✓':'2'}</span><div><b>Turn on alerts</b><span>${p.alerts?'At least one channel is configured.':'Slack, Telegram, e-mail or a webhook in <a href="#" data-go="alerts" style="color:var(--g)">Alerts</a>.'}</span></div></div>
+          <div class="step ${s.sessions?'done':''}"><span class="n">${s.sessions?'✓':'3'}</span><div><b>Probe it</b><span>${s.sessions?'You already caught '+s.sessions+' client(s).':'Run <code>curl https://your-app/.env</code> and watch the log fill in.'}</span></div></div>
+        </div></div>
+    </div>`;
 }
-const riskCls = r => r>=90?'critical':r>=70?'high':r>=40?'medium':'low';
-function renderSessions(){
-  const q = $('#search').value.trim().toLowerCase();
-  const list = sessions.filter(s => !q || (s.ip||'').toLowerCase().includes(q) || (s.agent||'').toLowerCase().includes(q) || (s.type||'').toLowerCase().includes(q));
-  $('#sSessions').textContent = stats.sessions;
-  $('#sLoops').textContent = stats.loops;
-  $('#sAgents').textContent = stats.types;
-  $('#sDeep').textContent = stats.deepest;
-  $('#sHigh').textContent = stats.high_risk||0;
-  $('#sCred').textContent = stats.cred_reuse||0;
-  if(!selected){ $('#rows').innerHTML = `<tr><td colspan="7"><div class="placeholder"><b>No project selected</b>Create a project in the sidebar to start catching bots and agents.</div></td></tr>`; return; }
-  if(!list.length){ $('#rows').innerHTML = `<tr><td colspan="7"><div class="placeholder"><b>${sessions.length?'No matches':'Nothing caught yet — your sandbox is quiet'}</b>${sessions.length?'Try a different filter.':'Open the <b style="display:inline;color:var(--g)">Integration</b> tab to connect your app, then probe it with the <b style="display:inline;color:var(--g)">Verify</b> snippet.'}</div></td></tr>`; return; }
-  $('#rows').innerHTML = list.map(s => {
-    const lines = String(s.log||'').split('\n'), long = lines.length>3;
-    const short = long ? '… ' + (lines.length-3) + ' earlier step(s)\n' + lines.slice(-3).join('\n') : s.log;
-    return `<tr><td class="ip">${esc(s.ip)}</td><td><div class="ua" title="${esc(s.agent)}">${esc(s.agent)}</div></td><td><span class="atype ${esc(s.type)}">${esc(String(s.type).replace('_',' '))}</span>${s.quarantined?' <span class="flag q" title="This address was answered by HOOK for all its requests">QUARANTINE</span>':''}${s.reused?` <span class="flag c" title="Replayed a secret planted by HOOK: ${esc(s.reused)}">LEAKED KEY USED</span>`:''}${s.tarpit?` <span class="tp" title="Flood detected — slowed down, never blocked (level ${esc(s.tarpit)})">🕸 ${esc(s.tarpit)}</span>`:''}</td><td><span class="risk ${riskCls(s.risk)}">${esc(s.risk||0)}</span></td><td><span class="loop">Loop #${esc(s.stage)}</span></td><td class="mono" style="font-size:12px;color:var(--mu)">${esc(s.time)}</td>
-      <td><div class="log" data-full="${esc(s.log)}" data-short="${esc(short)}">${esc(short)}</div>${long?'<button class="more">show all</button>':''}</td></tr>`;
-  }).join('');
-  document.querySelectorAll('.more').forEach(b=>b.onclick=()=>{ const l=b.previousElementSibling; const open=b.textContent==='show all'; l.textContent = open?l.dataset.full:l.dataset.short; b.textContent = open?'collapse':'show all'; });
-}
-$('#search').oninput = renderSessions; $('#refresh').onclick = loadSessions;
-function startTimer(){ clearInterval(timer); timer = setInterval(()=>{ if($('#auto').checked && user && !document.hidden) loadSessions(); }, 5000); }
 
-/* ---------- tabs ---------- */
-function showTab(t){
-  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on', b.dataset.p===t));
-  ['profiler','integrate','alerts','settings'].forEach(n=>$('#pane-'+n).classList.toggle('hidden', n!==t));
-  if(t==='alerts') loadAlerts(); if(t==='settings') loadSettings();
+/* ---------- Logs ---------- */
+async function pLogs(el){
+  el.innerHTML = head('Logs', 'Every attacker HOOK has caught. Click one to see what it did, in order, in plain language.') + `
+    <div class="panel"><div class="toolbar"><input id="lgQ" placeholder="Search IP, agent or type…" value="${esc(logState.q)}">
+      <select id="lgType" style="max-width:170px"><option value="">All types</option>${['scanner','bruteforce','cred_reuse','scraper','automation','probe'].map(t=>`<option value="${t}" ${logState.type===t?'selected':''}>${t.replace('_',' ')}</option>`).join('')}</select>
+      <select id="lgRisk" style="max-width:170px">${[[0,'Any risk'],[40,'Medium +'],[70,'High +'],[90,'Critical']].map(([v,l])=>`<option value="${v}" ${logState.risk==v?'selected':''}>${l}</option>`).join('')}</select>
+      <button class="btn sm" id="lgRef">↻ Refresh</button><span class="grow"></span><span class="mono" style="font-size:11px;color:var(--mu2)" id="lgUp"></span></div>
+      <div class="tbl-wrap"><table><thead><tr><th>When</th><th>Attacker</th><th>Where from</th><th>Type</th><th>Risk</th><th>Stage</th><th>Agent</th></tr></thead><tbody id="lgBody"></tbody></table></div>
+      <div class="row" style="justify-content:center;margin-top:14px"><button class="btn sm hidden" id="lgMore">Load more</button></div></div>`;
+  $('#lgQ').oninput = drawLogs; $('#lgType').onchange = e => { logState.type = e.target.value; drawLogs(); }; $('#lgRisk').onchange = e => { logState.risk = +e.target.value; drawLogs(); };
+  $('#lgQ').addEventListener('input', e => { logState.q = e.target.value; });
+  $('#lgRef').onclick = () => refreshLogs(); $('#lgMore').onclick = loadMoreLogs;
+  drawLogs(); await refreshLogs();
 }
-document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.p));
+async function refreshLogs(quiet){
+  if(!can('data.view')) return; const id = selected;
+  const r = await api(`/v1/projects/${id}/sandbox-sessions?limit=100`); if(id!==selected || page!=='logs' || !r.ok) return;
+  logState.rows = r.data; logState.more = r.data.length===100; drawLogs();
+  const u = $('#lgUp'); if(u) u.textContent = 'updated ' + new Date().toLocaleTimeString();
+}
+async function loadMoreLogs(){
+  const r = await api(`/v1/projects/${selected}/sandbox-sessions?limit=100&offset=${logState.rows.length}`);
+  if(r.ok){ logState.rows = logState.rows.concat(r.data); logState.more = r.data.length===100; drawLogs(); }
+}
+function drawLogs(){
+  const body = $('#lgBody'); if(!body) return;
+  const q = (logState.q||'').toLowerCase();
+  const list = logState.rows.filter(s => (!q || [s.ip,s.agent,s.type,s.country,s.city].some(v=>String(v||'').toLowerCase().includes(q))) && (!logState.type || s.type===logState.type) && s.risk >= logState.risk);
+  body.innerHTML = list.length ? list.map(s => `<tr class="click" data-sid="${s.id}"><td class="when"><b>${esc(ago(s.last_seen))}</b><small>${esc(fmtTime(s.last_seen))}</small></td>
+    <td class="ip">${esc(s.ip)}${s.reused?' <span class="flag c">SECRET USED</span>':''}${s.quarantined?' <span class="flag q">QUARANTINED</span>':''}</td>
+    <td class="where">${placeHtml(s)}</td><td>${typeHtml(s.type)}</td><td>${riskHtml(s.risk)}</td><td>${s.stage}${s.tarpit?` <span class="tp">tarpit ${s.tarpit}</span>`:''}</td><td><div class="ua" title="${esc(s.agent)}">${esc(s.agent)}</div></td></tr>`).join('')
+    : `<tr><td colspan="7">${empty(logState.rows.length?'No matches':'Nothing caught yet', logState.rows.length?'Try different filters.':'When a bot or scanner touches a trap it appears here within seconds.')}</td></tr>`;
+  $('#lgMore') && $('#lgMore').classList.toggle('hidden', !logState.more);
+}
+const PHASES = {};
+async function openSession(sid){
+  $('#layer').innerHTML = `<div class="drawer-bg" data-close></div><aside class="drawer"><button class="btn sm xbtn" data-close>✕ Close</button><div class="skeleton">Loading the story…</div></aside>`;
+  const id = selected, r = await api(`/v1/projects/${id}/sessions/${sid}`);
+  const dr = $('.drawer'); if(!dr) return;
+  if(!r.ok){ dr.innerHTML = `<button class="btn sm xbtn" data-close>✕ Close</button><div class="skeleton">${esc(detail(r.data))}</div>`; return; }
+  const {session:s, ip_info:i, events, story:st, legacy_log} = r.data;
+  const place = i.country ? [i.city, i.region, i.country].filter(Boolean).join(', ') : null;
+  const facts = [['Country', i.country ? `${i.flag||''} ${i.country}` : null], ['City / region', [i.city,i.region].filter(Boolean).join(', ')||null], ['Time zone', i.timezone],
+    ['Network (ASN)', i.asn ? 'AS'+i.asn : null], ['Organization', i.org||i.isp], ['Network type', i.kind], ['Reverse DNS', i.rdns], ['Domain', i.domain]].filter(f=>f[1]);
+  const infoMsg = i.private ? i.note : i.disabled ? i.note : i.pending ? 'Not looked up yet.' : i.error ? i.error : '';
+  dr.innerHTML = `<button class="btn sm xbtn" data-close>✕ Close</button>
+    <div class="eyebrow">Attacker</div><h3 class="mono" style="margin:6px 0 8px">${esc(s.ip)}</h3>
+    <div class="row">${typeHtml(s.type)} ${riskHtml(s.risk)} ${s.reused?'<span class="flag c">PLANTED SECRET USED</span>':''} ${s.quarantined?`<span class="flag q">${s.quarantined} quarantined</span>`:''} <span class="pill">${esc(place||'location unknown')}</span></div>
+    <div class="story ${esc(st.verdict)}"><b style="display:block;margin-bottom:6px">What happened</b>${esc(st.summary)}<div class="advice"><b>What to do:</b> ${esc(st.advice)}</div></div>
+    <div class="row" style="margin-bottom:8px">${can('data.export')?`<a class="btn sm" href="#" data-act="block" data-ip="${esc(s.ip)}">Copy block rule (nginx)</a>`:''}<button class="btn sm" data-act="copyip" data-ip="${esc(s.ip)}">Copy IP</button>${can('data.erase')?`<button class="btn sm danger" data-act="erase" data-sid="${s.id}">Erase this record</button>`:''}</div>
+    <h4 style="margin:22px 0 10px">About this address</h4>
+    ${facts.length ? `<div class="kvgrid">${facts.map(([k,v])=>`<div><small>${k}</small><b>${esc(v)}</b></div>`).join('')}</div>` : `<p class="note" style="margin:0">${esc(infoMsg)}</p>`}
+    ${(!i.private && !i.disabled && (i.pending || i.error || !facts.length)) ? `<button class="btn sm" style="margin-top:10px" data-act="lookup" data-sid="${s.id}" data-ip="${esc(s.ip)}">Look it up now</button>` : ''}
+    <div class="kvgrid" style="margin-top:12px"><div><small>First seen</small><b>${esc(fmtTime(s.first_seen))}</b></div><div><small>Last seen</small><b>${esc(fmtTime(s.last_seen))}</b></div><div><small>Duration</small><b>${Math.round(st.duration_s)} s</b></div><div><small>Requests</small><b>${st.requests}</b></div></div>
+    <div class="kvgrid" style="margin-top:10px"><div style="grid-column:1/-1"><small>User-Agent</small><b class="mono" style="font-size:12.5px">${esc(s.agent||'(none)')}</b></div></div>
+    <h4 style="margin:26px 0 4px">Step by step</h4><p class="note" style="margin-top:0">First request at the top. “We answered” says what HOOK served — always invented data.</p>
+    ${events.length ? timelineHtml(st) : `<pre class="log" style="white-space:pre-wrap">${esc(legacy_log||'Per-request history was not recorded for this attacker (it was caught before v8).')}</pre>`}`;
+}
+function timelineHtml(st){
+  let last = null, out = '';
+  st.steps.forEach(e => {
+    if(e.phase !== last){ last = e.phase; out += `</div><div class="phase">${esc((st.phases.find(p=>p.phase===e.phase)||{}).title||e.phase)}</div><div class="tl">`; }
+    const cls = e.reused ? 'crit' : e.risk>=70 ? 'hi' : '';
+    out += `<div class="ev ${cls}"><div class="t">${esc(fmtTime(e.ts))} · risk ${e.risk} · HTTP ${e.status}${e.quarantined?' · quarantined':''}</div><div class="p">${esc(e.method)} ${esc(e.path)}</div><div class="w">It tried to ${esc(e.action)}.</div><div class="s">We answered: ${esc(e.served)}.</div></div>`;
+  });
+  return '<div>' + out.replace(/^<\/div>/,'') + '</div></div>';
+}
 
-/* ---------- alerts ---------- */
-const hint = t => /no_service|channel_not_found|invalid_token|404|unknown webhook/i.test(t||'') ? ' — the webhook was deleted or revoked: create a new one' : /no_text|invalid_payload|Cannot send an empty/i.test(t||'') ? ' — choose Format: Slack / Discord' : /is_archived/i.test(t||'') ? ' — the channel is archived' : '';
-async function loadAlerts(){
-  const p = curProject(); if(!p) return;
-  const r = await api(`/v1/projects/${p.id}/alerts`);
-  if(!r.ok) return;
-  $('#alUrl').value = r.data.url || ''; $('#alKind').value = r.data.kind; $('#alRisk').value = r.data.min_risk; $('#alMsg').textContent = r.data.enabled ? 'Alerts are on.' : 'Alerts are off.';
+/* ---------- Alerts ---------- */
+async function pAlerts(el){
+  if(!can('alerts.manage')){ el.innerHTML = head('Alerts','Where HOOK tells you something was caught.') + locked('manage alerts'); return; }
+  const id = selected, r = await api(`/v1/projects/${id}/alerts`); if(id!==selected) return;
+  if(!r.ok){ el.innerHTML = locked('see alerts'); return; }
+  const a = r.data, tg = a.telegram, em = a.email, wh = a.webhook;
+  el.innerHTML = head('Alerts', 'All channels for this project on one page. HOOK alerts when an attacker reaches your risk threshold, and <b>always</b> when someone replays a secret it planted.') + `
+    <div class="panel"><div class="row"><div style="min-width:240px"><label>Alert when risk is at least</label><input id="alRisk" type="number" min="1" max="100" value="${a.min_risk}"></div>
+      <span class="grow"></span><button class="btn" data-act="test" data-ch="all">Send test to all channels</button><button class="btn primary" id="alSave">Save everything</button></div><p class="note" id="alMsg"></p></div>
+    <div class="cols3">
+      <div class="chan ${wh.enabled?'on':''}"><h4>Slack · Discord · Webhook <span class="pill ${wh.enabled?'on':''}">${wh.enabled?'on':'off'}</span></h4><p>Slack/Discord incoming webhook, or any https endpoint (signed with HMAC).</p>
+        <label>URL (https)</label><input id="alUrl" value="${esc(wh.url||'')}" placeholder="https://hooks.slack.com/services/…" autocomplete="off" maxlength="500">
+        <label style="margin-top:10px">Format</label><select id="alKind">${[['generic','Generic JSON'],['slack','Slack'],['discord','Discord']].map(([v,l])=>`<option value="${v}" ${wh.kind===v?'selected':''}>${l}</option>`).join('')}</select>
+        <div class="row" style="margin-top:10px"><button class="btn sm" data-act="test" data-ch="webhook">Test</button><button class="btn sm" id="alRotate">Rotate secret</button></div>
+        <div id="alSecretBox" class="keybanner hidden" style="margin:8px 0 0;padding:12px"><b style="font-size:12px">Signing secret — shown once</b><div class="row"><code id="alSecret" style="min-width:0"></code><button class="btn sm" data-act="copysecret">Copy</button></div></div></div>
+      <div class="chan ${tg.enabled?'on':''}"><h4>Telegram <span class="pill ${tg.enabled?'on':''}">${tg.enabled?'on':'off'}</span></h4><p>Create a bot with @BotFather, add it to your chat or channel, paste the token and the chat id.</p>
+        <label>Bot token</label><input id="tgTok" type="password" placeholder="${tg.token_hint?'saved ('+esc(tg.token_hint)+') — type to replace':'123456789:AA…'}" autocomplete="off">
+        <label style="margin-top:10px">Chat id or @channel</label><input id="tgChat" value="${esc(tg.chat||'')}" placeholder="-1001234567890 or @mychannel" autocomplete="off">
+        <div class="row" style="margin-top:10px"><button class="btn sm" data-act="test" data-ch="telegram">Test</button>${tg.enabled?'<button class="btn sm danger" id="tgOff">Remove</button>':''}</div></div>
+      <div class="chan ${em.enabled?'on':''}"><h4>E-mail <span class="pill ${em.enabled?'on':''}">${em.enabled?'on':'off'}</span></h4><p>${em.mail_ready?'Mail delivery is configured on this installation.':'<b style="color:var(--amber)">Mail delivery is not configured on this installation</b> — set HOOK_MAIL_API or SMTP first.'}</p>
+        <label>Address</label><input id="alMail" type="email" value="${esc(em.address||'')}" placeholder="security@company.com" autocomplete="off">
+        <div class="row" style="margin-top:10px"><button class="btn sm" data-act="test" data-ch="email">Test</button></div></div>
+    </div>
+    <div class="panel" style="margin-top:18px"><h3>Test results</h3><div id="alRes" class="note" style="margin:0">Press a Test button. Each channel reports its own result.</div></div>
+    <div class="panel"><h3>Verify webhook signatures</h3><p class="note" style="margin:0">Generic format: <code>HMAC-SHA256(secret, timestamp + "." + body)</code> must equal the <code>X-Hook-Signature</code> header; reject stale timestamps. Webhooks must be public https addresses; private and cloud-metadata addresses are refused. At most 60 alerts per hour, once per attacker per 15 minutes.</p></div>`;
+  $('#alSave').onclick = () => saveAlerts(false); $('#alRotate').onclick = () => saveAlerts(true);
+  const off = $('#tgOff'); if(off) off.onclick = async () => { const r2 = await api(`/v1/projects/${id}/alerts`, {method:'PUT', json:{telegram_token:'', telegram_chat:''}}); toast(r2.ok?'Telegram removed':detail(r2.data)); pAlerts(el); };
 }
 async function saveAlerts(rotate){
-  const p = curProject(); if(!p) return;
-  const r = await api(`/v1/projects/${p.id}/alerts`, {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({url:$('#alUrl').value.trim(), kind:$('#alKind').value, min_risk:+$('#alRisk').value||70, rotate_secret:!!rotate})});
+  const body = {min_risk: +$('#alRisk').value || 70, url: $('#alUrl').value.trim(), kind: $('#alKind').value, telegram_chat: $('#tgChat').value.trim(), email: $('#alMail').value.trim(), rotate_secret: !!rotate};
+  if($('#tgTok').value.trim()) body.telegram_token = $('#tgTok').value.trim();
+  const r = await api(`/v1/projects/${selected}/alerts`, {method:'PUT', json:body});
   if(!r.ok){ $('#alMsg').textContent = detail(r.data); return; }
-  $('#alMsg').textContent = r.data.enabled ? 'Saved. Alerts are on.' : 'Saved. Alerts are off.';
-  if(r.data.secret){ $('#alSecret').textContent = r.data.secret; $('#alSecretBox').classList.remove('hidden'); } else $('#alSecretBox').classList.add('hidden');
-  loadProjects();
+  $('#alMsg').textContent = 'Saved.'; toast('Alert settings saved');
+  if(r.data.secret){ $('#alSecret').textContent = r.data.secret; $('#alSecretBox').classList.remove('hidden'); }
+  $('#tgTok').value=''; loadProjects();
 }
-$('#alSave').onclick = () => saveAlerts(false);
-$('#alRotate').onclick = () => saveAlerts(true);
-$('#alCopy').onclick = () => copy($('#alSecret').textContent);
-$('#alTest').onclick = async () => {
-  const p = curProject(); if(!p) return;
-  $('#alMsg').textContent = 'Sending…';
-  const r = await api(`/v1/projects/${p.id}/alerts/test`, {method:'POST'});
-  $('#alMsg').textContent = r.ok ? (r.data.delivered ? 'Test delivered ✓ — check the channel you picked when you created the webhook' : 'Your endpoint answered HTTP ' + r.data.status + (r.data.response ? ' (' + r.data.response + ')' : '') + hint(r.data.response)) : detail(r.data);
-};
+async function testAlerts(ch){
+  $('#alRes').textContent = 'Sending…';
+  const r = await api(`/v1/projects/${selected}/alerts/test`, {json:{channel:ch}});
+  if(!r.ok){ $('#alRes').textContent = detail(r.data); return; }
+  const res = r.data.results || [];
+  $('#alRes').innerHTML = res.map(x => `<div style="margin:4px 0">${x.ok?'✅':'❌'} <b>${esc(x.channel)}</b> — ${esc(x.detail)}</div>`).join('') || 'No channel is configured yet.';
+}
 
-/* ---------- data & account ---------- */
-async function loadSettings(){
-  const p = curProject(); if(!p) return; $('#retDays').value = p.retention_days;
-  const r = await api(`/v1/projects/${p.id}/integration`);
-  if(r.ok){ $('#alMail').value = r.data.alert_email || ''; $('#rtMsg').textContent = r.data.has_read_token ? 'A read token exists (shown only when created).' : 'No read token yet.'; }
+/* ---------- Integrations ---------- */
+const SDKS = {
+  python:{n:'Python',i:'pip install hook-sec',s:k=>`from fastapi import FastAPI\nfrom hook_sec import HookSecurityMiddleware\n\napp = FastAPI()\napp.add_middleware(HookSecurityMiddleware, api_key="${k}",\n                   hook_cloud_endpoint="${ENDPOINT}")\n# behind Cloudflare / nginx add: trust_proxy_headers=True`},
+  wsgi:{n:'Flask / Django',i:'pip install hook-sec',s:k=>`from hook_sec.wsgi import HookWSGIMiddleware\n\napp.wsgi_app = HookWSGIMiddleware(app.wsgi_app,\n    api_key="${k}", hook_cloud_endpoint="${ENDPOINT}")`},
+  node:{n:'Node / Express',i:'npm i hooksec',s:k=>`const { hookMiddleware } = require('hooksec');\n\napp.use(hookMiddleware({\n  apiKey: process.env.HOOK_API_KEY,   // ${k}\n  cloudEndpoint: "${ENDPOINT}",\n  // trustProxy: 1,  // required behind a proxy\n}));`},
+  go:{n:'Go',i:'go get github.com/nihad707/hook/sdk/go',s:k=>`import "github.com/nihad707/hook/sdk/go"\n\nh := hooksec.New(\n    hooksec.WithAPIKey(os.Getenv("HOOK_API_KEY")), // ${k}\n    hooksec.WithEndpoint("${ENDPOINT}"),\n)\nhttp.ListenAndServe(":8080", h.Middleware(mux))`},
+  java:{n:'Java',i:'Maven: io.hooksec:hooksec (servlet filter)',s:k=>`// web.xml or Spring: register io.hooksec.HookFilter on /*\nHOOK_API_KEY=${k}\nHOOK_ENDPOINT=${ENDPOINT}\n\n// Spring Boot\n@Bean FilterRegistrationBean<HookFilter> hook() {\n  var r = new FilterRegistrationBean<>(new HookFilter());\n  r.setOrder(Ordered.HIGHEST_PRECEDENCE); return r;\n}`},
+  php:{n:'PHP / Laravel',i:'composer require hooksec/hooksec',s:k=>`// php.ini:  auto_prepend_file=/path/to/vendor/hooksec/hooksec/bin/hook-prepend.php\n// or Laravel: add HookSec\\Laravel\\HookMiddleware to the global stack\nHOOK_API_KEY=${k}\nHOOK_ENDPOINT=${ENDPOINT}`},
+  ruby:{n:'Ruby / Rails',i:'gem install hooksec',s:k=>`# Rails: set HOOK_API_KEY and the Railtie installs itself\n# Rack / Sinatra:\nuse HookSec::Middleware, api_key: ENV["HOOK_API_KEY"]  # ${k}`},
+  edge:{n:'Cloudflare Worker',i:'copy sdk/edge/cloudflare-worker.mjs',s:k=>`// Protects any origin, no code change.\n// Variables:\nHOOK_API_KEY  = ${k}\nHOOK_ENDPOINT = ${ENDPOINT}\n// Route: your-app.example.com/*`},
+  next:{n:'Next.js / Vercel',i:'copy sdk/edge/*.mjs next to middleware.js',s:k=>`import { hookMiddleware } from './nextjs-middleware.mjs';\nexport const middleware = hookMiddleware();\n\n// env\nHOOK_API_KEY  = ${k}\nHOOK_ENDPOINT = ${ENDPOINT}`},
+  env:{n:'.env',i:'any SDK reads these',s:k=>`HOOK_API_KEY=${k}\nHOOK_ENDPOINT=${ENDPOINT}`},
+  verify:{n:'Verify',i:'probe it like a bot',s:k=>`curl -i https://your-app.example.com/.env\ncurl -i "https://your-app.example.com/api/v2/internal/exec?cmd=id"\n# a new attacker appears in Logs within seconds`}
+};
+async function pIntegrations(el){
+  const p = cur(), id = p.id, full = keys.get(id);
+  const [integ, kr] = await Promise.all([api(`/v1/projects/${id}/integration`), can('keys.manage') ? api(`/v1/projects/${id}/keys`) : Promise.resolve({ok:false})]);
+  if(id!==selected) return;
+  const key = full || p.prefix + '…_YOUR_FULL_TOKEN', sdk = SDKS[snipTab];
+  const status = integ.ok && integ.data.sdk_connected ? `<span class="pill on">● SDK connected · ${esc(integ.data.sdk||'')} · ${esc(ago(integ.data.last_seen))}</span>` : '<span class="pill">○ no SDK connected yet</span>';
+  el.innerHTML = head('Integrations', 'Connect your application, and manage the tokens it uses. Tokens can be created and revoked at any time — the project and its logs are never affected.') + `
+    <div class="panel"><div class="row"><h3 style="margin:0">Install the SDK</h3><span class="grow"></span>${status}</div><p class="sub"></p>
+      <div class="tabs2" id="snipTabs">${Object.entries(SDKS).map(([k,v])=>`<button class="chipb ${k===snipTab?'on':''}" data-snip="${k}">${v.n}</button>`).join('')}</div>
+      <div class="kv"><code>${esc(sdk.i)}</code></div>
+      <pre class="code" id="snip">${esc(sdk.s(key))}</pre>
+      <div class="row" style="margin-top:12px"><button class="btn sm" data-act="copysnip">Copy snippet</button><span class="note" style="margin:0">${full?'Uses the token created in this session.':'Full tokens are shown only once at creation. Replace the placeholder with your saved token, or create a new one below.'}</span></div></div>
+    ${can('keys.manage') ? tokensPanel(kr.ok ? kr.data : []) : `<div class="panel"><h3>Tokens</h3><p class="note">Your role (${esc(p.role)}) cannot manage tokens.</p></div>`}`;
+  $('#tkMake') && ($('#tkMake').onclick = async () => {
+    const name = $('#tkName').value.trim() || 'New token';
+    const r = await api(`/v1/projects/${id}/keys`, {json:{name, scope:$('#tkScope').value}}); if(!r.ok){ toast(detail(r.data)); return; }
+    if($('#tkScope').value==='ingest') keys.set(id, r.data.token); showKey(r.data.token); pIntegrations(el);
+  });
 }
-$('#alMailSave').onclick = async () => { const p=curProject(); if(!p) return;
-  const r = await api(`/v1/projects/${p.id}/settings`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({alert_email:$('#alMail').value.trim()})});
-  $('#stMsg').textContent = r.ok ? (r.data.alert_email ? 'Alert e-mail saved.' : 'Alert e-mail removed.') : detail(r.data); };
-$('#rtMake').onclick = async () => { const p=curProject(); if(!p) return;
-  const r = await api(`/v1/projects/${p.id}/read-token`, {method:'POST'}); if(!r.ok){ $('#rtMsg').textContent = detail(r.data); return; }
-  const url = location.origin + `/v1/projects/${p.id}/blocklist?min_risk=85&format=nginx`;
-  $('#rtBox').textContent = `# Shown once. Keep it secret.\nTOKEN=${r.data.read_token}\ncurl -H "Authorization: Bearer $TOKEN" "${url}"\n# formats: txt | json | nginx | iptables | cloudflare`; $('#rtBox').classList.remove('hidden'); $('#rtMsg').textContent = ''; };
-$('#rtDel').onclick = async () => { const p=curProject(); if(!p) return; await api(`/v1/projects/${p.id}/read-token`, {method:'DELETE'}); $('#rtBox').classList.add('hidden'); $('#rtMsg').textContent = 'Read token revoked.'; };
+function tokensPanel(list){
+  return `<div class="panel"><h3>Tokens</h3><p class="sub">Use one token per app or environment. Revoking a token stops that app from reporting — nothing else changes.</p>
+    <div class="row" style="margin-bottom:14px"><input id="tkName" placeholder="Name, e.g. production-api" style="max-width:260px" maxlength="60"><select id="tkScope" style="max-width:260px"><option value="ingest">SDK token (sends traps)</option><option value="read">Read-only token (SIEM &amp; blocklist)</option></select><button class="btn primary" id="tkMake">Create token</button></div>
+    <div class="tbl-wrap"><table><thead><tr><th>Name</th><th>Token</th><th>Type</th><th>Status</th><th>Last used</th><th></th></tr></thead><tbody>
+    ${list.map(k=>`<tr><td><b>${esc(k.name)}</b></td><td class="mono">${esc(k.prefix)}…</td><td>${k.scope==='read'?'read-only':'SDK'}${k.sdk?` <small style="color:var(--mu2)">${esc(k.sdk)}</small>`:''}</td><td><span class="pill ${k.status==='active'?'on':'bad'}">${esc(k.status)}</span></td><td>${k.last_used_at?esc(ago(k.last_used_at)):'never'}</td><td>${k.status==='active'?`<button class="btn sm danger" data-act="revoke" data-kid="${k.id}" data-name="${esc(k.name)}">Revoke</button>`:''}</td></tr>`).join('')}
+    </tbody></table></div></div>`;
+}
+
+/* ---------- SIEM ---------- */
+let siemFormats = [];
+async function pSiem(el){
+  if(!can('data.export')){ el.innerHTML = head('SIEM & export','Send HOOK events to your security tooling.') + locked('export data'); return; }
+  if(!siemFormats.length){ const r = await fetch('/v1/siem/formats'); siemFormats = r.ok ? await r.json() : []; }
+  const p = cur(), f = siemFormats.find(x=>x.id===siemFmt) || siemFormats[0];
+  const base = `${ORIGIN}/v1/projects/${p.id}/siem?format=${f.id}`;
+  const recipes = {
+    jsonl:'# Any collector (Vector, Fluent Bit, Logstash, Datadog agent) — poll every minute with a cursor:\nNEXT=0\nwhile true; do\n  curl -sD h.txt -H "Authorization: Bearer $HOOK_READ_TOKEN" "'+base+'&after_id=$NEXT" >> hook.jsonl\n  NEXT=$(grep -i x-hook-next-id h.txt | tr -dc 0-9); sleep 60\ndone',
+    cef:'# Microsoft Sentinel / ArcSight / Graylog: run the forwarder next to your CEF/syslog collector\npython scripts/siem_forwarder.py --url "'+ORIGIN+'" --project '+p.id+' --format cef --to syslog://collector:514',
+    leef:'# IBM QRadar: forward as syslog\npython scripts/siem_forwarder.py --url "'+ORIGIN+'" --project '+p.id+' --format leef --to syslog://qradar:514',
+    ecs:'# Elasticsearch / OpenSearch bulk index\npython scripts/siem_forwarder.py --url "'+ORIGIN+'" --project '+p.id+' --format ecs --to elastic://https://es.example.com:9200/hook-events --es-token $ES_TOKEN',
+    splunk:'# Splunk HTTP Event Collector\npython scripts/siem_forwarder.py --url "'+ORIGIN+'" --project '+p.id+' --format splunk --to splunk://https://splunk.example.com:8088 --splunk-token $HEC_TOKEN',
+    syslog:'# rsyslog / syslog-ng / any collector\npython scripts/siem_forwarder.py --url "'+ORIGIN+'" --project '+p.id+' --format syslog --to syslog://collector:514',
+    stix:'# Threat-intel platforms (OpenCTI, MISP): import the bundle on a schedule\ncurl -H "Authorization: Bearer $HOOK_READ_TOKEN" "'+base+'&min_risk=70" -o hook-stix.json',
+    csv:'# Spreadsheets\ncurl -H "Authorization: Bearer $HOOK_READ_TOKEN" "'+base+'" -o hook-events.csv'
+  };
+  el.innerHTML = head('SIEM & export', 'Stream every trapped request to your security stack. Pull with a read-only token, or use the forwarder to push.') + `
+    <div class="fmtgrid">${siemFormats.map(x=>`<button class="fmt ${x.id===f.id?'on':''}" data-fmt="${x.id}"><b>${esc(x.name)}</b><span>${esc(x.description)}</span></button>`).join('')}</div>
+    <div class="cols2"><div class="panel"><h3>${esc(f.name)} feed</h3><p class="sub">Oldest first. Poll with <code>after_id</code> = the <code>X-Hook-Next-Id</code> header of the previous answer to receive each event exactly once.</p>
+        <div class="fld"><label>Feed URL</label><div class="kv"><code id="siemUrl">${esc(base)}</code><button class="btn sm" data-act="copysiem">Copy</button></div></div>
+        <div class="row"><div class="grow"><label>Min risk</label><input id="sMin" type="number" min="0" max="100" value="0"></div><div class="grow"><label>Max events</label><input id="sLim" type="number" min="1" max="10000" value="1000"></div></div>
+        <div class="row" style="margin-top:14px"><button class="btn primary" data-act="siemdl">Download now</button><button class="btn" data-go="integrations">Create a read-only token</button></div>
+        <p class="note">Auth: <code>Authorization: Bearer hookr_…</code>. A read-only token can read the feed and nothing else.</p></div>
+      <div class="panel"><h3>Recipe</h3><p class="sub">Replace the token placeholder with your read-only token.</p><pre class="code">${esc(recipes[f.id])}</pre><button class="btn sm" data-act="copyrecipe" style="margin-top:10px">Copy</button></div></div>
+    <div class="panel"><h3>Other exports</h3><div class="row"><button class="btn" data-act="exjson">All sessions · JSON</button><button class="btn" data-act="excsv">All sessions · CSV</button><span class="note" style="margin:0">Firewall blocklists (nginx, iptables, Cloudflare…) use the same read-only token: <code>/v1/projects/${p.id}/blocklist?format=nginx</code></span></div></div>`;
+}
 async function download(path, name){
   const r = await fetch(path, {headers:{'Authorization':'Bearer '+user.token}});
   if(!r.ok){ toast('Export failed'); return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = name; document.body.appendChild(a); a.click(); a.remove();
 }
-$('#exJson').onclick = () => { const p=curProject(); if(p) download(`/v1/projects/${p.id}/export?format=json`, `hook-${p.id}.json`); };
-$('#exCsv').onclick = () => { const p=curProject(); if(p) download(`/v1/projects/${p.id}/export?format=csv`, `hook-${p.id}.csv`); };
-$('#retSave').onclick = async () => {
-  const p = curProject(); if(!p) return;
-  const r = await api(`/v1/projects/${p.id}/settings`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({retention_days:+$('#retDays').value})});
-  $('#stMsg').textContent = r.ok ? 'Retention saved.' : detail(r.data); if(r.ok) loadProjects();
-};
-$('#eraseBtn').onclick = async () => {
-  const p = curProject(); if(!p || !confirm('Permanently delete ALL recorded sessions of "' + p.name + '"?')) return;
-  const r = await api(`/v1/projects/${p.id}/sessions`, {method:'DELETE'});
-  $('#stMsg').textContent = r.ok ? `Deleted ${r.data.deleted} session(s).` : detail(r.data); loadSessions();
-};
-$('#pwSave').onclick = async () => {
-  const r = await api('/v1/auth/change-password', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({current_password:$('#pwCur').value, new_password:$('#pwNew').value})});
-  if(r.ok){ user.token = r.data.token; store.set('hook_user', JSON.stringify(user)); $('#pwCur').value=''; $('#pwNew').value=''; }
-  $('#pwMsg').textContent = r.ok ? 'Password changed. Other sessions were signed out.' : detail(r.data);
-};
 
-/* ---------- integration ---------- */
-function snippets(key){
-  const k = esc(key), ep = esc(ENDPOINT);
-  return {
-py:`<span class="c"># pip install hook-sec fastapi httpx</span>
-<span class="k">from</span> fastapi <span class="k">import</span> FastAPI
-<span class="k">from</span> hook_sec <span class="k">import</span> HookSecurityMiddleware
+/* ---------- Team ---------- */
+async function pTeam(el){
+  const o = await api('/v1/orgs'); orgs = o.ok ? o.data : orgs;
+  if(!orgs.length){ el.innerHTML = locked('see organizations'); return; }
+  if(!orgs.find(x=>x.id===teamOrg)) teamOrg = (cur() && orgs.find(x=>x.id===cur().org_id)) ? cur().org_id : orgs[0].id;
+  const org = orgs.find(x=>x.id===teamOrg), r = await api(`/v1/orgs/${teamOrg}/members`);
+  const perms = rolesInfo.roles.find(x=>x.role===org.role).permissions, oc = x => perms.includes(x);
+  const m = r.ok ? r.data : {members:[],invitations:[],assignable_roles:[]};
+  const audit = oc('audit.view') ? await api(`/v1/orgs/${teamOrg}/audit?limit=40`) : null;
+  el.innerHTML = `<div class="pagehead"><div class="eyebrow">Organization</div><h2>Team &amp; roles</h2><p>Who can see, change and delete what. People can only manage roles below their own.</p></div>
+    <div class="topbar"><label style="margin:0">Organization</label><select id="orgSel">${orgs.map(x=>`<option value="${x.id}" ${x.id===teamOrg?'selected':''}>${esc(x.name)} (${x.role})</option>`).join('')}</select>
+      ${oc('org.manage')?'<button class="btn sm" data-act="renameorg">Rename</button>':''}<span class="grow"></span><button class="btn sm" data-act="neworg">+ New organization</button></div>
+    ${oc('members.manage') ? `<div class="panel"><h3>Invite a colleague</h3><p class="sub">They get an e-mail with a link. They set a password and join with the role you pick.</p>
+      <div class="row"><input id="ivMail" type="email" placeholder="colleague@company.com" style="max-width:300px"><select id="ivRole" style="max-width:200px">${m.assignable_roles.map(x=>`<option value="${x}" ${x==='viewer'?'selected':''}>${x}</option>`).join('')}</select><button class="btn primary" id="ivGo">Send invitation</button></div><div id="ivOut"></div></div>` : ''}
+    <div class="panel"><h3>Members (${m.members.length})</h3><div class="tbl-wrap"><table><thead><tr><th>Person</th><th>Role</th><th>Joined</th><th></th></tr></thead><tbody>
+      ${m.members.map(x=>`<tr><td><b>${esc(x.name||x.email)}</b>${x.you?' <span class="pill on">you</span>':''}<div style="color:var(--mu2);font:12px var(--mono)">${esc(x.email)}</div></td>
+      <td>${x.can_edit?`<select data-act="setrole" data-uid="${x.user_id}" style="max-width:150px">${[...new Set([x.role,...m.assignable_roles])].map(ro=>`<option ${ro===x.role?'selected':''} ${m.assignable_roles.includes(ro)?'':'disabled'}>${ro}</option>`).join('')}</select>`:`<span class="rolechip r-${x.role}">${x.role}</span>`}</td>
+      <td>${esc(fmtTime(x.joined))}</td><td>${x.can_edit?`<button class="btn sm danger" data-act="rmmember" data-uid="${x.user_id}" data-name="${esc(x.email)}">Remove</button>`:x.you?`<button class="btn sm" data-act="leave" data-uid="${x.user_id}">Leave</button>`:''}</td></tr>`).join('')}
+    </tbody></table></div>
+    ${m.invitations.length ? `<h4 style="margin:22px 0 8px">Pending invitations</h4><table><tbody>${m.invitations.map(i=>`<tr><td>${esc(i.email)}</td><td><span class="rolechip r-${i.role}">${i.role}</span></td><td>${i.expired?'<span class="pill bad">expired</span>':'expires '+esc(fmtTime(i.expires_at))}</td><td><button class="btn sm danger" data-act="revinv" data-iid="${i.id}">Revoke</button></td></tr>`).join('')}</tbody></table>` : ''}</div>
+    <div class="panel"><h3>What each role can do</h3><p class="sub">Hierarchy: owner › admin › developer · analyst › viewer.</p><div class="tbl-wrap"><table class="matrix"><thead><tr><th>Permission</th>${rolesInfo.roles.map(x=>`<th>${x.role}</th>`).join('')}</tr></thead><tbody>
+      ${Object.entries(rolesInfo.permissions||{}).map(([k,d])=>`<tr><td>${esc(d)}</td>${rolesInfo.roles.map(x=>`<td class="${x.permissions.includes(k)?'yes':'no'}">${x.permissions.includes(k)?'✓':'–'}</td>`).join('')}</tr>`).join('')}
+    </tbody></table></div><div class="cols3" style="margin-top:16px">${rolesInfo.roles.map(x=>`<div class="callout" style="margin:0"><b class="rolechip r-${x.role}">${x.role}</b><div style="margin-top:8px">${esc(x.description)}</div></div>`).join('')}</div></div>
+    ${audit ? `<div class="panel"><h3>Audit log</h3><p class="sub">Who did what, newest first.</p>${audit.ok&&audit.data.length?`<div class="tbl-wrap"><table><tbody>${audit.data.map(a=>`<tr><td class="when" style="white-space:nowrap"><b>${esc(ago(a.ts))}</b><small>${esc(fmtTime(a.ts))}</small></td><td>${esc(a.actor||'system')}</td><td class="mono" style="color:var(--g)">${esc(a.action)}</td><td>${esc(a.detail||'')}</td></tr>`).join('')}</tbody></table></div>`:empty('Nothing yet')}</div>` : ''}
+    ${oc('org.delete') ? `<div class="danger-zone"><h4>Delete organization</h4><p class="note" style="margin-top:0">Deletes all its projects, tokens and logs for everyone. Cannot be undone.</p><button class="btn danger" data-act="delorg">Delete “${esc(org.name)}”</button></div>` : ''}`;
+  $('#orgSel').onchange = e => { teamOrg = +e.target.value; pTeam(el); };
+  $('#ivGo') && ($('#ivGo').onclick = async () => {
+    const email = $('#ivMail').value.trim(); if(!email) return;
+    const r2 = await api(`/v1/orgs/${teamOrg}/invitations`, {json:{email, role:$('#ivRole').value}});
+    if(!r2.ok){ $('#ivOut').innerHTML = `<p class="err">${esc(detail(r2.data))}</p>`; return; }
+    $('#ivOut').innerHTML = r2.data.link ? `<div class="callout warn" style="margin-top:12px">E-mail delivery is not configured, so share this link yourself (valid 7 days):<div class="kv" style="margin:8px 0 0"><code>${esc(r2.data.link)}</code><button class="btn sm" data-act="copylink" data-link="${esc(r2.data.link)}">Copy</button></div></div>` : `<p class="note ok">Invitation e-mailed to ${esc(email)}.</p>`;
+    $('#ivMail').value = '';
+  });
+}
 
-app = FastAPI()
-app.add_middleware(
-    HookSecurityMiddleware,
-    api_key=<span class="s">"${k}"</span>,
-    hook_cloud_endpoint=<span class="s">"${ep}"</span>,
-)
-
-<span class="c"># Optional: extra_trap_paths=["/private-admin", "/internal/*"], extra_signatures=["sqlmap"],</span>
-<span class="c">#           trust_proxy_headers=True  (REQUIRED behind Cloudflare / nginx / a load balancer),</span>
-<span class="c">#           never_quarantine=["203.0.113.0/24"], quarantine_mode="observe"  (log only, divert nobody)</span>`,
-wsgi:`<span class="c"># pip install hook-sec    (Flask / Django / any WSGI app)</span>
-<span class="k">from</span> hook_sec.wsgi <span class="k">import</span> HookWSGIMiddleware
-
-app.wsgi_app = HookWSGIMiddleware(
-    app.wsgi_app,                       <span class="c"># Django: application = HookWSGIMiddleware(application, ...)</span>
-    api_key=<span class="s">"${k}"</span>,
-    hook_cloud_endpoint=<span class="s">"${ep}"</span>,
-)`,
-edge:`<span class="c">// Cloudflare Worker — protects ANY origin, no code change in your app</span>
-<span class="c">// 1. Copy sdk/edge/cloudflare-worker.mjs from the HOOK repository into a new Worker</span>
-<span class="c">// 2. Set variables:</span>
-HOOK_API_KEY  = ${k}
-HOOK_ENDPOINT = ${ep}
-<span class="c">// 3. Add a route:  your-app.example.com/*</span>`,
-node:`<span class="c">// npm i hooksec</span>
-<span class="k">const</span> express = require(<span class="s">'express'</span>);
-<span class="k">const</span> { hookMiddleware } = require(<span class="s">'hooksec'</span>);
-
-<span class="k">const</span> app = express();
-app.use(hookMiddleware({
-  apiKey: process.env.HOOK_API_KEY,      <span class="c">// export HOOK_API_KEY=${k}</span>
-  <span class="c">// trustProxy: 1,   // REQUIRED behind Cloudflare / nginx / a load balancer</span>
-  <span class="c">// quarantineMode: 'observe',  neverQuarantine: ['203.0.113.0/24']</span>
-  cloudEndpoint: <span class="s">"${ep}"</span>,
-}));
-
-app.listen(3000);`,
-next:`<span class="c">// Next.js / Vercel: copy sdk/edge/hook-edge-core.mjs + nextjs-middleware.mjs next to middleware.js</span>
-<span class="k">import</span> { hookMiddleware } <span class="k">from</span> <span class="s">'./nextjs-middleware.mjs'</span>;
-<span class="k">export const</span> middleware = hookMiddleware();
-<span class="k">export const</span> config = { matcher: [<span class="s">'/((?!_next/static|_next/image|favicon.ico).*)'</span>] };
-
-<span class="c">// env:</span>
-HOOK_API_KEY  = ${k}
-HOOK_ENDPOINT = ${ep}`,
-env:`<span class="c"># .env — keep secrets out of source control</span>
-HOOK_API_KEY=${k}
-HOOK_ENDPOINT=${ep}
-
-<span class="c"># Both SDKs read these automatically:</span>
-<span class="c">#   app.add_middleware(HookSecurityMiddleware)      # Python</span>
-<span class="c">#   app.use(hookMiddleware())                       // Node</span>`,
-verify:`<span class="c"># Probe YOUR protected app the way a bot would</span>
-<span class="c"># (/.env and /api/v2/internal/* are default trap paths)</span>
-curl -i https://your-app.example.com/.env
-curl -i <span class="s">"https://your-app.example.com/api/v2/internal/exec?cmd=id"</span>
-
-<span class="c"># Then open the Attacker profiler tab:</span>
-<span class="c"># a new session appears within seconds.</span>`
+/* ---------- Account ---------- */
+async function pAccount(el){
+  const r = await api('/v1/account'); if(!r.ok){ el.innerHTML = locked('load the account'); return; }
+  const a = r.data;
+  el.innerHTML = `<div class="pagehead"><div class="eyebrow">Your profile</div><h2>Account</h2><p>Your personal details, password and the organizations you belong to.</p></div>
+    <div class="cols2"><div class="panel"><h3>Profile</h3><p class="sub">${esc(a.email)} ${a.email_verified?'<span class="pill on">verified</span>':'<span class="pill">not verified</span>'}</p>
+        <div class="fld"><label>Display name</label><input id="acName" value="${esc(a.display_name||'')}" maxlength="80" placeholder="How your team sees you"></div>
+        <button class="btn primary" id="acSave">Save</button> <span class="note" id="acMsg"></span>
+        <div class="kvgrid" style="margin-top:18px"><div><small>Member since</small><b>${esc(fmtTime(a.created_at))}</b></div><div><small>User id</small><b>#${a.id}</b></div></div></div>
+      <div class="panel"><h3>Password</h3><p class="sub">Changing it signs out every other device.</p>
+        <div class="fld"><input id="pwCur" type="password" placeholder="Current password" autocomplete="current-password"></div>
+        <div class="fld"><input id="pwNew" type="password" placeholder="New password (min. 8 characters)" autocomplete="new-password"></div>
+        <button class="btn" id="pwSave">Change password</button> <span class="note" id="pwMsg"></span></div></div>
+    <div class="panel"><h3>Your organizations</h3><table><tbody>${a.organizations.map(o=>`<tr><td><b>${esc(o.name)}</b></td><td><span class="rolechip r-${o.role}">${o.role}</span></td><td style="text-align:right"><button class="btn sm" data-act="openteam" data-oid="${o.id}">Open team</button></td></tr>`).join('')}</tbody></table></div>
+    <div class="panel"><h3>Sessions</h3><p class="sub">Sign out of all browsers and devices, including this one.</p><button class="btn" data-act="logoutall">Sign out everywhere</button></div>
+    <div class="danger-zone"><h4>Delete my account</h4><p class="note" style="margin-top:0">Removes your login. Organizations where you are the only member are deleted with their projects. If you are the only owner of a shared organization, hand ownership over first.</p>
+      <div class="row"><input id="delPw" type="password" placeholder="Your password" style="max-width:260px" autocomplete="current-password"><button class="btn danger" data-act="delaccount">Delete account</button></div><p class="err" id="delMsg"></p></div>`;
+  $('#acSave').onclick = async () => { const r2 = await api('/v1/account', {method:'PATCH', json:{display_name:$('#acName').value}}); $('#acMsg').textContent = r2.ok ? 'Saved.' : detail(r2.data); };
+  $('#pwSave').onclick = async () => {
+    const r2 = await api('/v1/auth/change-password', {json:{current_password:$('#pwCur').value, new_password:$('#pwNew').value}});
+    if(r2.ok){ user.token = r2.data.token; store.set('hook_user', JSON.stringify(user)); $('#pwCur').value=''; $('#pwNew').value=''; }
+    $('#pwMsg').textContent = r2.ok ? 'Password changed. Other sessions were signed out.' : detail(r2.data);
   };
 }
-function renderIntegration(){
-  const p = curProject(), full = p ? keys.get(p.id) : null;
-  const key = full || (p ? p.prefix + '…_YOUR_FULL_KEY' : 'hook_YOUR_API_KEY');
-  $('#epCode').textContent = ENDPOINT;
-  $('#keyShown').textContent = key;
-  $('#keyNote').innerHTML = !p ? 'Select or create a project to get its key.' : full ? 'Snippets use the key created in this session.' : 'Full keys are shown only once, at creation (stored hashed). Replace the placeholder with your saved key — or create a new project to get a fresh one.';
-  $('#snip').innerHTML = snippets(key)[snipTab];
-  document.querySelectorAll('#snipTabs .chipb').forEach(b=>b.classList.toggle('on', b.dataset.s===snipTab));
-  if(p) api(`/v1/projects/${p.id}/integration`).then(r => { if(r.ok) $('#sdkStatus').innerHTML = r.data.sdk_connected ? '🟢 <b>SDK connected</b> (' + esc(r.data.sdk||'SDK') + ', last seen ' + esc(String(r.data.last_seen||'').slice(0,16).replace('T',' ')) + ' UTC)' : '⚪ SDK has not checked in yet. Deploy the snippet and make one request to your app.'; });
-}
-document.querySelectorAll('#snipTabs .chipb').forEach(b=>b.onclick=()=>{ snipTab=b.dataset.s; renderIntegration(); });
-$('#copySnip').onclick = () => copy($('#snip').textContent);
-$('#copyEp').onclick = () => copy(ENDPOINT);
 
-/* ---------- password reset / e-mail verification / captcha ---------- */
-let captchaToken = null;
+/* ---------- one delegated click handler for data-* actions ---------- */
+document.addEventListener('click', async e => {
+  const t = e.target;
+  const row = t.closest('tr[data-sid]'); if(row && !t.closest('button,a')){ openSession(+row.dataset.sid); return; }
+  const g = t.closest('[data-go]'); if(g){ e.preventDefault(); go(g.dataset.go); return; }
+  const sn = t.closest('[data-snip]'); if(sn){ snipTab = sn.dataset.snip; pIntegrations($('#page')); return; }
+  const fm = t.closest('[data-fmt]'); if(fm){ siemFmt = fm.dataset.fmt; pSiem($('#page')); return; }
+  if(t.closest('[data-close]') && document.querySelector('.drawer')){ closeLayer(); return; }
+  const b = t.closest('[data-act]'); if(!b) return; e.preventDefault();
+  const d = b.dataset, p = cur();
+  switch(d.act){
+    case 'test': testAlerts(d.ch); break;
+    case 'copysecret': copy($('#alSecret').textContent); break;
+    case 'copysnip': copy($('#snip').textContent); break;
+    case 'copysiem': copy($('#siemUrl').textContent); break;
+    case 'copyrecipe': copy(b.previousElementSibling.textContent); break;
+    case 'copyip': copy(d.ip); break;
+    case 'copylink': copy(d.link); break;
+    case 'block': copy(`deny ${d.ip};`); break;
+    case 'revoke': confirmBox('Revoke token', `Revoke <b>${esc(d.name)}</b>? Apps using it stop reporting. The project and all logs stay.`, 'Revoke', async () => {
+        const r = await api(`/v1/projects/${p.id}/keys/${d.kid}`, {method:'DELETE'}); toast(r.ok?'Token revoked':detail(r.data)); pIntegrations($('#page')); }); break;
+    case 'siemdl': { const url = `/v1/projects/${p.id}/siem?format=${siemFmt}&min_risk=${+$('#sMin').value||0}&limit=${+$('#sLim').value||1000}&since=1970-01-02T00:00:00Z`; download(url, `hook-${p.id}.${siemFmt==='csv'?'csv':siemFmt==='stix'?'json':'log'}`); break; }
+    case 'exjson': download(`/v1/projects/${p.id}/export?format=json`, `hook-${p.id}.json`); break;
+    case 'excsv': download(`/v1/projects/${p.id}/export?format=csv`, `hook-${p.id}.csv`); break;
+    case 'lookup': { b.textContent = 'Looking up…'; const r = await api(`/v1/projects/${p.id}/ip/${encodeURIComponent(d.ip)}`, {method:'POST'}); if(r.ok) openSession(+d.sid); else toast(detail(r.data)); break; }
+    case 'erase': confirmBox('Erase record', 'Permanently delete this attacker and its request history?', 'Erase', async () => {
+        const r = await api(`/v1/projects/${p.id}/sessions/${d.sid}`, {method:'DELETE'}); toast(r.ok?'Erased':detail(r.data)); closeLayer(); refreshLogs(); }); break;
+    case 'neworg': modal(`<h3>New organization</h3><div class="fld"><input id="noName" maxlength="100" placeholder="Company name"></div><div class="row end"><button class="btn" data-close>Cancel</button><button class="btn primary" id="noGo">Create</button></div>`);
+      $('#noGo').onclick = async () => { const r = await api('/v1/orgs', {json:{name:$('#noName').value.trim()}}); if(!r.ok){ toast(detail(r.data)); return; } closeLayer(); teamOrg = r.data.id; await enterRefresh(); }; break;
+    case 'renameorg': modal(`<h3>Rename organization</h3><div class="fld"><input id="noName" maxlength="100" value="${esc(orgs.find(o=>o.id===teamOrg).name)}"></div><div class="row end"><button class="btn" data-close>Cancel</button><button class="btn primary" id="noGo">Save</button></div>`);
+      $('#noGo').onclick = async () => { const r = await api(`/v1/orgs/${teamOrg}`, {method:'PATCH', json:{name:$('#noName').value.trim()}}); if(!r.ok){ toast(detail(r.data)); return; } closeLayer(); await enterRefresh(); }; break;
+    case 'delorg': confirmBox('Delete organization', 'This deletes every project, token and log in it for everyone. This cannot be undone.', 'Delete forever', async () => {
+        const r = await api(`/v1/orgs/${teamOrg}`, {method:'DELETE'}); if(!r.ok){ toast(detail(r.data)); return; } teamOrg = null; await enterRefresh(); }); break;
+    case 'setrole': { const r = await api(`/v1/orgs/${teamOrg}/members/${d.uid}`, {method:'PATCH', json:{role:b.value}}); toast(r.ok?'Role updated':detail(r.data)); pTeam($('#page')); break; }
+    case 'rmmember': confirmBox('Remove member', `Remove <b>${esc(d.name)}</b> from this organization?`, 'Remove', async () => {
+        const r = await api(`/v1/orgs/${teamOrg}/members/${d.uid}`, {method:'DELETE'}); toast(r.ok?'Removed':detail(r.data)); pTeam($('#page')); }); break;
+    case 'leave': confirmBox('Leave organization', 'You will lose access to its projects.', 'Leave', async () => {
+        const r = await api(`/v1/orgs/${teamOrg}/members/${d.uid}`, {method:'DELETE'}); if(!r.ok){ toast(detail(r.data)); return; } teamOrg = null; await enterRefresh(); }); break;
+    case 'revinv': { const r = await api(`/v1/orgs/${teamOrg}/invitations/${d.iid}`, {method:'DELETE'}); toast(r.ok?'Invitation revoked':detail(r.data)); pTeam($('#page')); break; }
+    case 'openteam': teamOrg = +d.oid; go('team'); break;
+    case 'logoutall': await api('/v1/auth/logout', {method:'POST'}); logout(); break;
+    case 'delaccount': confirmBox('Delete account', 'Your login and any organization where you are the only member will be deleted permanently.', 'Delete my account', async () => {
+        const r = await api('/v1/account', {method:'DELETE', json:{password:$('#delPw').value}}); if(r.ok) logout(); else $('#delMsg').textContent = detail(r.data); }); break;
+  }
+});
+document.addEventListener('change', e => { const b = e.target.closest('select[data-act="setrole"]'); if(b) b.dispatchEvent(new MouseEvent('click',{bubbles:true})); });
+async function enterRefresh(){ const [o] = await Promise.all([api('/v1/orgs')]); orgs = o.ok ? o.data : orgs; await loadProjects(); renderPage(); }
+
+/* ---------- password reset / verification / invitations / captcha ---------- */
 (async function authConfig(){
   try{
     const c = await (await fetch('/v1/auth/config')).json();
     if(c.turnstile_sitekey){
       window.onTurnstile = t => { captchaToken = t; };
       const sc = document.createElement('script'); sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js'; sc.async = true; document.head.appendChild(sc);
-      const box = $('#captchaBox'); box.innerHTML = '<div class="cf-turnstile" data-callback="onTurnstile"></div>'; box.firstChild.dataset.sitekey = c.turnstile_sitekey;
+      const box = $('#captchaBox'); box.classList.remove('hidden'); box.innerHTML = '<div class="cf-turnstile" data-callback="onTurnstile"></div>'; box.firstChild.dataset.sitekey = c.turnstile_sitekey;
     }
     if(!c.email_enabled) $('#forgotLink').parentElement.innerHTML = 'Forgot your password? Ask the administrator of this installation.';
   }catch{}
@@ -638,28 +763,38 @@ let captchaToken = null;
 $('#forgotLink') && ($('#forgotLink').onclick = async e => {
   e.preventDefault(); const email = $('#email').value.trim();
   if(!email){ $('#err').textContent = 'Enter your e-mail above first.'; return; }
-  const r = await api('/v1/auth/forgot', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email})});
+  const r = await api('/v1/auth/forgot', {json:{email}});
   $('#err').textContent = r.ok ? 'If that address has an account, a reset link is on its way.' : detail(r.data);
 });
 function handleLinkHash(){
-  const m = location.hash.match(/^#(reset|verify)=([\w.\-]+)$/); if(!m) return false;
-  const kind = m[1], token = m[2]; history.replaceState(null,'',location.pathname);   // token never stays in the address bar
+  const m = location.hash.match(/^#(reset|verify|invite)=([\w.\-]+)$/); if(!m) return false;
+  const kind = m[1], token = m[2]; history.replaceState(null,'',location.pathname);
   if(kind==='reset'){ $('#authForm').classList.add('hidden'); $('#resetForm').classList.remove('hidden');
     $('#resetForm').onsubmit = async e => { e.preventDefault();
-      const r = await api('/v1/auth/reset', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({token, new_password:$('#resetPw').value})});
+      const r = await api('/v1/auth/reset', {json:{token, new_password:$('#resetPw').value}});
       if(r.ok){ $('#resetForm').classList.add('hidden'); $('#authForm').classList.remove('hidden'); $('#err').textContent = 'Password changed. Log in with the new one.'; }
       else $('#resetMsg').textContent = detail(r.data); }; }
-  else api('/v1/auth/verify', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({token})}).then(r => { $('#err').textContent = r.ok ? 'E-mail confirmed. You can log in now.' : detail(r.data); });
+  else if(kind==='invite'){ api('/v1/auth/invite-info?token='+encodeURIComponent(token)).then(r => {
+      if(!r.ok){ $('#err').textContent = detail(r.data); return; }
+      const i = r.data; $('#authForm').classList.add('hidden'); $('#inviteForm').classList.remove('hidden');
+      $('#inviteText').innerHTML = `You were invited to <b>${esc(i.org)}</b> as <b>${esc(i.role)}</b> (${esc(i.email)}).`;
+      if(i.has_account) $('#invPwWrap').classList.add('hidden');
+      $('#inviteForm').onsubmit = async e => { e.preventDefault();
+        const body = {token}; if(!i.has_account) body.password = $('#invPw').value;
+        const a = await api('/v1/auth/accept-invite', {json:body});
+        if(a.ok){ $('#inviteForm').classList.add('hidden'); $('#authForm').classList.remove('hidden'); $('#email').value = i.email; $('#err').textContent = 'You joined ' + i.org + '. Log in to continue.'; }
+        else $('#invMsg').textContent = detail(a.data); }; }); }
+  else api('/v1/auth/verify', {json:{token}}).then(r => { $('#err').textContent = r.ok ? 'E-mail confirmed. You can log in now.' : detail(r.data); });
   return true;
 }
 
 /* ---------- boot ---------- */
 (function boot(){
-  try{ localStorage.removeItem('hook_user') }catch{}   // tokens used to live here; sessionStorage is safer
+  try{ localStorage.removeItem('hook_user') }catch{}
   if(location.hash === '#register') setMode('register');
-  handleLinkHash();
+  const wasLink = handleLinkHash();
   let saved = null; try{ saved = JSON.parse(store.get('hook_user')||'null') }catch{}
-  if(saved && saved.user_id){ user = saved; enterApp(); }
+  if(saved && saved.user_id && !wasLink){ user = saved; enterApp(); }
 })();
 </script>
 </body>

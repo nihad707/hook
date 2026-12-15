@@ -48,6 +48,8 @@ def _draft_note() -> str:
 @router.get("/privacy", response_class=HTMLResponse, include_in_schema=False)
 def privacy():
     subs = "".join(f"<li>{_e(s.strip())}</li>" for s in settings.SUBPROCESSORS.split(",") if s.strip())
+    if settings.GEOIP == "ipwho":
+        subs += "<li>ipwho.is — receives the attacker IP address (only addresses that touched a trap) to look up its country, city and network</li>"
     return _page("Privacy notice", f"""<h1>Privacy notice</h1>{_draft_note()}
 <p>This service is run by {_operator()}. Questions and requests: {_contact()}.</p>
 <h2>Two kinds of people, two kinds of data</h2>

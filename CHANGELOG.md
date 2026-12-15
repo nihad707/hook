@@ -1,5 +1,23 @@
 # Changelog
 
+## 8.0 (cloud)
+Teams and access
+- Organizations with roles: owner > admin > developer = analyst > viewer. Central permission matrix (`core/perms.py`); people can only manage roles below their own; the last owner cannot be removed.
+- Invite colleagues by e-mail with a role (signed, single-use, 7-day links; works without mail by showing the link). Audit log per organization.
+- Named tokens per project: create and revoke any time. Revoking a token no longer deletes the project or its logs.
+- Account page: profile, password, organizations, sign out everywhere, delete account (with safeguards).
+Detection and data
+- Per-request history (`session_events`) and a plain-language "story" for every attacker; log detail drawer.
+- IP intelligence: country, city, network, hosting detection, reverse DNS (ipwho.is or offline MaxMind; `HOOK_GEOIP=off` disables). Cached 30 days; private addresses never leave the server.
+Alerts and export
+- Telegram alerts; one Alerts page for webhook (Slack/Discord/generic), Telegram and e-mail, with per-channel tests.
+- SIEM feeds: JSON Lines, CEF, LEEF, Elastic ECS, Splunk HEC, Syslog RFC 5424, STIX 2.1, CSV, with a polling cursor, plus `scripts/siem_forwarder.py`.
+SDKs
+- New: Go, Ruby, Java, PHP (no quarantine; they pass the shared conformance suite in `sdk/shared`).
+UI
+- Control Center rewritten as a sidebar app: Overview, Logs, Alerts, Integrations, SIEM, Team & roles, Account.
+Upgrade: migration 0006 runs with `alembic upgrade head` and gives every existing user a personal organization.
+
 ## 7.0 (cloud) · hook-sec 1.4 · hooksec 3.4
 Product
 - AI-agent traps: fake MCP server / agent card at `/api/v2/internal/mcp` (advertises a planted bearer token; replay = proof), plus

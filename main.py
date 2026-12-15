@@ -21,7 +21,7 @@ from starlette.responses import JSONResponse
 from core.config import settings
 from core.redis_client import mode as redis_mode
 from engine.events import flush_events, purge_old_sessions
-from routers import auth, integrations, legal, projects, trap, views
+from routers import account, auth, integrations, legal, orgs, projects, trap, views
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("hook")
@@ -148,6 +148,8 @@ def create_app() -> FastAPI:
     app.include_router(projects.router)
     app.include_router(integrations.router)
     app.include_router(legal.router)
+    app.include_router(orgs.router)
+    app.include_router(account.router)
     app.include_router(trap.router)
     return app
 

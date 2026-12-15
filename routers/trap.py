@@ -11,6 +11,7 @@ Design rules:
 from __future__ import annotations
 
 import json
+import time
 import logging
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request
@@ -96,7 +97,7 @@ def hook_sandbox_engine(payload: SandboxHookPayload, request: Request, backgroun
         metrics.inc("hook_trap_requests_total", type=st.atype or "probe", vector=vector)
         if q_seconds:
             metrics.inc("hook_quarantine_orders_total")
-        EVENTS.append({"risk": risk, "pid": project_id, "ip": ip, "ua": clean(ua, 255), "path": clean(path, 120), "method": method,
+        EVENTS.append({"ts": time.time(), "status": http_status, "risk": risk, "pid": project_id, "ip": ip, "ua": clean(ua, 255), "path": clean(path, 120), "method": method,
                        "stage": st.stage, "atype": st.atype, "vector": vector, "tarpit": st.tarpit,
                        "delay": delay_ms, "persona": persona_label(st.seed), "reused": reused, "quarantined": was_quarantined})
         background.add_task(flush_events)

@@ -43,12 +43,27 @@ class ChangePassword(BaseModel):
 
 
 class AlertSettings(BaseModel):
-    """url = null/"" switches alerts off. kind: generic (signed JSON), slack, discord."""
+    """One document for every alert channel. A field that is not sent stays unchanged; "" switches that channel off.
+    kind: generic (signed JSON), slack, discord."""
     model_config = ConfigDict(extra="ignore")
     url: str | None = Field(default=None, max_length=500)
     kind: str = Field(default="generic", pattern="^(generic|slack|discord)$")
     min_risk: int = Field(default=70, ge=1, le=100)
     rotate_secret: bool = False
+    telegram_token: str | None = Field(default=None, max_length=80)
+    telegram_chat: str | None = Field(default=None, max_length=40)
+    email: str | None = Field(default=None, max_length=254)
+
+
+class AlertTest(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    channel: str = Field(default="all", pattern="^(all|webhook|telegram|email)$")
+
+
+class KeyCreate(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    name: str = Field(default="", max_length=80)
+    scope: str = Field(default="ingest", pattern="^(ingest|read)$")
 
 
 class ProjectSettings(BaseModel):
@@ -60,6 +75,7 @@ class ProjectSettings(BaseModel):
 class ProjectCreate(BaseModel):
     model_config = ConfigDict(extra="ignore")
     name: str = Field(max_length=100)
+    org_id: int | None = None
 
 
 class SandboxHookPayload(BaseModel):
@@ -107,3 +123,35 @@ class SandboxHookPayload(BaseModel):
         if v is None:
             return ""
         return v if isinstance(v, str) else str(v)
+
+
+class OrgCreate(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    name: str = Field(min_length=1, max_length=100)
+
+
+class InviteCreate(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    email: str = Field(max_length=254)
+    role: str = Field(pattern="^(owner|admin|developer|analyst|viewer)$")
+
+
+class RoleChange(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    role: str = Field(pattern="^(owner|admin|developer|analyst|viewer)$")
+
+
+class AcceptInvite(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    token: str = Field(max_length=1024)
+    password: str | None = Field(default=None, min_length=8, max_length=128)
+
+
+class ProfileUpdate(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    display_name: str | None = Field(default=None, max_length=80)
+
+
+class DeleteAccount(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    password: str = Field(max_length=128)

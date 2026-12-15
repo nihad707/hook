@@ -13,7 +13,7 @@ from core.security import (DUMMY_HASH, binding_fp, hash_password, make_link_toke
                            verify_password)
 from core.utils import client_ip
 from models import (EMAIL_RE, ChangePassword, EmailPayload, LoginPayload, RegisterPayload, ResetPayload, TokenPayload,
-                    UserDB)
+                    MembershipDB, OrganizationDB, UserDB)
 from .deps import current_user_id
 
 router = APIRouter(prefix="/v1/auth", tags=["auth"])
@@ -72,6 +72,11 @@ def register(data: RegisterPayload, request: Request, db: Session = Depends(get_
     user = UserDB(email=email, password_hash=hash_password(data.password), email_verified=0 if _verification_enforced() else 1)
     db.add(user)
     try:
+        db.flush()
+        org = OrganizationDB(name=(email.split("@")[0] or "My")[:60] + "'s workspace")
+        db.add(org)
+        db.flush()
+        db.add(MembershipDB(org_id=org.id, user_id=user.id, role="owner"))
         db.commit()
     except IntegrityError:
         db.rollback()

@@ -13,13 +13,14 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.responses import PlainTextResponse, Response
 from sqlalchemy.orm import Session
 
+from core import perms
 from core.config import settings
 from core.database import get_db
-from core.keys import hash_key, resolve_project
+from core.keys import hash_key, new_api_key, resolve_project
 from core.ratelimit import Limiter, bad_key_attempts
 from core.security import parse_token
 from core.utils import client_ip
-from models import EMAIL_RE, ProjectDB, ProjectKeyDB, SandboxSessionDB, UserDB
+from models import EMAIL_RE, KeyCreate, ProjectDB, ProjectKeyDB, SandboxSessionDB, UserDB
 from .deps import current_user_id
 
 router = APIRouter(tags=["integrations"])
@@ -55,18 +56,16 @@ def sdk_ping(request: Request, authorization: str | None = Header(default=None, 
     return {"status": "ok"}
 
 
-def _owned(db: Session, project_id: int, uid: int) -> ProjectDB:
-    p = db.query(ProjectDB).filter(ProjectDB.id == project_id, ProjectDB.user_id == uid).first()
-    if p is None:
-        raise HTTPException(status_code=404, detail="Project not found")
-    return p
+def _owned(db: Session, project_id: int, uid: int, perm: str = "project.view") -> ProjectDB:
+    return perms.project_access(db, project_id, uid, perm)[0]
 
 
 @router.get("/v1/projects/{project_id}/integration")
 def integration_status(project_id: int, uid: int = Depends(current_user_id), db: Session = Depends(get_db)):
     proj = _owned(db, project_id, uid)
-    key = (db.query(ProjectKeyDB).filter(ProjectKeyDB.project_id == proj.id, ProjectKeyDB.status == "active",
-                                         ProjectKeyDB.scope == "ingest").order_by(ProjectKeyDB.id.desc()).first())
+    keys = db.query(ProjectKeyDB).filter(ProjectKeyDB.project_id == proj.id, ProjectKeyDB.status == "active",
+                                         ProjectKeyDB.scope == "ingest").all()
+    key = max((k for k in keys if k.last_used_at), key=lambda k: k.last_used_at, default=None)
     seen = key.last_used_at if key else None
     if seen is not None and seen.tzinfo is None:
         seen = seen.replace(tzinfo=timezone.utc)
@@ -82,19 +81,19 @@ def integration_status(project_id: int, uid: int = Depends(current_user_id), db:
 def create_read_token(project_id: int, uid: int = Depends(current_user_id), db: Session = Depends(get_db)):
     """One read token per project (the new one replaces the old). It can only fetch the blocklist: it cannot send
     traps, read sessions or change settings."""
-    proj = _owned(db, project_id, uid)
+    proj = _owned(db, project_id, uid, "keys.manage")
     for k in db.query(ProjectKeyDB).filter(ProjectKeyDB.project_id == proj.id, ProjectKeyDB.scope == "read",
                                            ProjectKeyDB.status == "active").all():
         k.status = "revoked"
     raw = READ_PREFIX + secrets.token_urlsafe(32)
-    db.add(ProjectKeyDB(project_id=proj.id, key_hash=hash_key(raw), prefix=raw[:9], scope="read"))
+    db.add(ProjectKeyDB(project_id=proj.id, key_hash=hash_key(raw), prefix=raw[:9], scope="read", name="Read-only", created_by=uid))
     db.commit()
     return {"project_id": proj.id, "read_token": raw}
 
 
 @router.delete("/v1/projects/{project_id}/read-token", status_code=204)
 def revoke_read_token(project_id: int, uid: int = Depends(current_user_id), db: Session = Depends(get_db)):
-    proj = _owned(db, project_id, uid)
+    proj = _owned(db, project_id, uid, "keys.manage")
     for k in db.query(ProjectKeyDB).filter(ProjectKeyDB.project_id == proj.id, ProjectKeyDB.scope == "read",
                                            ProjectKeyDB.status == "active").all():
         k.status = "revoked"
@@ -122,7 +121,7 @@ def _blocklist_auth(project_id: int, request: Request, authorization: str | None
     user = db.get(UserDB, parsed[0])
     if user is None or int(user.token_version or 0) != parsed[1]:
         raise HTTPException(status_code=401, detail="Session expired, please log in again")
-    _owned(db, project_id, user.id)
+    _owned(db, project_id, user.id, "data.export")
 
 
 def _public_ip(value: str) -> str | None:
@@ -182,3 +181,105 @@ def validate_alert_email(value: str | None) -> str | None:
     if not EMAIL_RE.match(v) or "\n" in v or "\r" in v:
         raise HTTPException(status_code=422, detail="Enter a valid e-mail address")
     return v
+
+
+# ---- named tokens: a project lives on; tokens come and go --------------------------------------------------------------
+@router.get("/v1/projects/{project_id}/keys")
+def list_keys(project_id: int, uid: int = Depends(current_user_id), db: Session = Depends(get_db)):
+    proj = _owned(db, project_id, uid, "keys.manage")
+    rows = (db.query(ProjectKeyDB).filter(ProjectKeyDB.project_id == proj.id).order_by(ProjectKeyDB.id.desc()).limit(60).all())
+    def iso(d):
+        return d.isoformat() if d else None
+    return [{"id": k.id, "name": k.name or ("Read-only" if k.scope == "read" else "Default"), "prefix": k.prefix, "scope": k.scope,
+             "status": k.status, "created_at": iso(k.created_at), "last_used_at": iso(k.last_used_at), "sdk": k.sdk} for k in rows]
+
+
+@router.post("/v1/projects/{project_id}/keys", status_code=201)
+def create_key(project_id: int, data: KeyCreate, request: Request, uid: int = Depends(current_user_id), db: Session = Depends(get_db)):
+    """The full token is returned once. Creating or revoking tokens never touches the project, its logs or its settings."""
+    proj = _owned(db, project_id, uid, "keys.manage")
+    active = db.query(ProjectKeyDB).filter(ProjectKeyDB.project_id == proj.id, ProjectKeyDB.status == "active").count()
+    if active >= 20:
+        raise HTTPException(status_code=400, detail="Token limit reached (20 active). Revoke one you no longer use.")
+    if data.scope == "read":
+        raw = READ_PREFIX + secrets.token_urlsafe(32)
+        key_hash, prefix = hash_key(raw), raw[:9]
+    else:
+        raw, key_hash = new_api_key()
+        prefix = raw[:8]
+    name = (data.name or "").strip()[:80] or ("Read-only" if data.scope == "read" else "SDK token")
+    row = ProjectKeyDB(project_id=proj.id, key_hash=key_hash, prefix=prefix, scope=data.scope, name=name, created_by=uid)
+    db.add(row)
+    perms.audit(db, uid, proj.org_id, "key.create", f"{name} ({data.scope})", proj.id, client_ip(request))
+    db.commit()
+    return {"id": row.id, "name": name, "scope": data.scope, "token": raw, "prefix": prefix}
+
+
+@router.delete("/v1/projects/{project_id}/keys/{key_id}", status_code=204)
+def revoke_key(project_id: int, key_id: int, request: Request, uid: int = Depends(current_user_id), db: Session = Depends(get_db)):
+    proj = _owned(db, project_id, uid, "keys.manage")
+    row = db.query(ProjectKeyDB).filter(ProjectKeyDB.id == key_id, ProjectKeyDB.project_id == proj.id).first()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Token not found")
+    row.status = "revoked"
+    perms.audit(db, uid, proj.org_id, "key.revoke", f"{row.name or row.prefix}", proj.id, client_ip(request))
+    db.commit()
+    from core.keys import invalidate
+    invalidate(row.key_hash)
+
+
+# ---- SIEM / log pipelines ------------------------------------------------------------------------------------------------
+@router.get("/v1/siem/formats")
+def siem_formats():
+    from engine import siem
+    return [{"id": k, "name": v[0], "content_type": v[1], "description": v[2]} for k, v in siem.FORMATS.items()]
+
+
+def _parse_since(value: str | None) -> datetime:
+    if not value:
+        return datetime.now(timezone.utc) - timedelta(hours=24)
+    try:
+        if value.replace(".", "", 1).isdigit():
+            return datetime.fromtimestamp(float(value), timezone.utc)
+        d = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+    except (ValueError, OverflowError, OSError):
+        raise HTTPException(status_code=422, detail="since must be an ISO time (2026-12-14T10:00:00Z) or a unix timestamp")
+
+
+@router.get("/v1/projects/{project_id}/siem")
+def siem_export(project_id: int, request: Request, format: str = Query("jsonl", max_length=12), since: str | None = Query(None, max_length=40),
+                after_id: int = Query(0, ge=0), min_risk: int = Query(0, ge=0, le=100), limit: int = Query(1000, ge=1, le=10000),
+                authorization: str | None = Header(default=None, max_length=256), db: Session = Depends(get_db)):
+    """Pull feed for SIEMs. Events come oldest first. Poll with `after_id=<X-Hook-Next-Id of the previous answer>` to get each event once.
+    Auth: a read-only token (hookr_...) or a signed-in user whose role may export data."""
+    from engine import siem
+    from models import IpIntelDB, SessionEventDB
+    if format not in siem.FORMATS:
+        raise HTTPException(status_code=422, detail="format must be one of " + ", ".join(siem.FORMATS))
+    _blocklist_auth(project_id, request, authorization, db)
+    proj = db.get(ProjectDB, project_id)
+    E = SessionEventDB
+    q = db.query(E).filter(E.project_id == project_id, E.risk >= min_risk)
+    q = q.filter(E.id > after_id) if after_id else q.filter(E.ts >= _parse_since(since))
+    rows = q.order_by(E.id).limit(limit).all()
+    intel = {}
+    ips = list({r.ip for r in rows})
+    if ips:
+        import json as _json
+        for rec in db.query(IpIntelDB).filter(IpIntelDB.ip.in_(ips)).all():
+            try:
+                intel[rec.ip] = _json.loads(rec.data or "{}")
+            except ValueError:
+                pass
+    events = []
+    for r in rows:
+        ts = r.ts if r.ts.tzinfo else r.ts.replace(tzinfo=timezone.utc)
+        i = intel.get(r.ip, {})
+        events.append({"id": r.id, "ts": ts, "project": proj.name, "project_id": project_id, "ip": r.ip, "method": r.method, "path": r.path,
+                       "vector": r.vector, "atype": r.atype, "stage": r.stage, "risk": r.risk, "status": r.http_status,
+                       "quarantined": r.quarantined, "reused": r.reused, "ua": r.ua, "country": i.get("country"), "city": i.get("city"),
+                       "asn": i.get("asn"), "org": i.get("org") or i.get("isp")})
+    body, ctype = siem.render(format, events)
+    headers = {"Cache-Control": "no-store", "X-Hook-Count": str(len(events)), "X-Hook-Next-Id": str(rows[-1].id if rows else after_id)}
+    return Response(body, media_type=ctype, headers=headers)
